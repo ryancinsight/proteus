@@ -38,7 +38,7 @@ not. Solid kinematics, stress divergence, balance equations, and contact stay
 with their consumers pending the Ares promotion trigger recorded in the Atlas
 stack map.
 
-## CFDrs closure families
+## `CFDrs` closure families
 
 - fluid rheology ([casson.rs](https://github.com/ryancinsight/CFDrs/blob/b76f00a72132087e6805516cac1b5c4a7c7e2ae3/crates/cfd-core/src/physics/fluid/non_newtonian/casson.rs))
 - turbulence closure ([constants.rs](https://github.com/ryancinsight/CFDrs/blob/b76f00a72132087e6805516cac1b5c4a7c7e2ae3/crates/cfd-2d/src/physics/turbulence/constants.rs))
