@@ -1,5 +1,8 @@
 # Proteus backlog
 
+[Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
+
+
 <a id="proteus-stable-qualification"></a>
 ## PROTEUS-STABLE-QUALIFICATION — proteus stable-release qualification [patch] — todo
 - priority: verification; milestone: M-elastic-contracts; basis: `1ab9ef7492c7`.
