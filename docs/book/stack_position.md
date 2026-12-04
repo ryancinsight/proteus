@@ -26,7 +26,7 @@ The ownership split is deliberate:
   retains fluid rheology and flow closure; Helios retains photon interaction
   and CT calibration. Proteus does not duplicate those domain laws.
 
-Three consumers exercise the provider contract, each pinned to the commit
+Four consumers exercise the provider contract, each pinned to the commit
 named in its link. This chapter states what those tests show and makes no
 claim about the absence of material-property code elsewhere.
 
@@ -47,6 +47,13 @@ claim about the absence of material-property code elsewhere.
   ([`thermal/properties.rs:87`](https://github.com/ryancinsight/kwavers/blob/34fa3f47ae07e28d433b10a22c746f2c982e042e/crates/kwavers-physics/src/thermal/properties.rs#L87),
   [`:175`](https://github.com/ryancinsight/kwavers/blob/34fa3f47ae07e28d433b10a22c746f2c982e042e/crates/kwavers-physics/src/thermal/properties.rs#L175),
   [`:290`](https://github.com/ryancinsight/kwavers/blob/34fa3f47ae07e28d433b10a22c746f2c982e042e/crates/kwavers-physics/src/thermal/properties.rs#L290)).
+- Helios `helios-solver` builds a `proteus::MassDensity` from each calibrated
+  CT voxel density in `attenuation_map` and carries Proteus's `InvalidProperty`
+  in its own error type, with a test that a negative reference density is
+  rejected as `InvalidDensity`
+  ([`attenuation_map.rs:14`](https://github.com/ryancinsight/helios/blob/ea487343c0ada745402dec54e195d1a28f5acd30/crates/helios-solver/src/attenuation_map.rs#L14),
+  [`:81`](https://github.com/ryancinsight/helios/blob/ea487343c0ada745402dec54e195d1a28f5acd30/crates/helios-solver/src/attenuation_map.rs#L81),
+  [`:285`](https://github.com/ryancinsight/helios/blob/ea487343c0ada745402dec54e195d1a28f5acd30/crates/helios-solver/src/attenuation_map.rs#L285)).
 
 The crate is `no_std + alloc`; `Material` uses `Cow<str>` so static catalogs
 borrow names and runtime materials own names through one API. It contains no
@@ -54,8 +61,9 @@ array, scheduler, geometry, backend, or consumer dependency.
 
 The provider is published on crates.io as `proteus-mat`, because the
 `proteus` crate name is already taken on crates.io; the library keeps the
-import path `proteus`. At the commits linked above, the Hyperion, CFDrs and Kwavers
-workspace manifests each depend on `proteus-mat` `0.3.0` from the registry
+import path `proteus`. At the commits linked above, Hyperion's package manifest
+and the CFDrs and Kwavers workspace manifests each depend on `proteus-mat`
+`0.3.0` from the registry
 ([Hyperion `Cargo.toml:18`](https://github.com/ryancinsight/hyperion/blob/b840f71cabb398bd43c8ab5e93e5646380f3c065/Cargo.toml#L18),
 [CFDrs `Cargo.toml:45`](https://github.com/ryancinsight/CFDrs/blob/b76f00a72132087e6805516cac1b5c4a7c7e2ae3/Cargo.toml#L45),
 [Kwavers `Cargo.toml:11`](https://github.com/ryancinsight/kwavers/blob/34fa3f47ae07e28d433b10a22c746f2c982e042e/Cargo.toml#L11)).
