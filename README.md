@@ -22,9 +22,12 @@ Proteus owns:
 - the named isotropic-solid catalog.
 
 Aequitas owns dimensions and units. Eunomia owns scalar representations.
-Kwavers retains acoustic attenuation, optical response, and perfusion; `CFDrs`
-retains fluid rheology and flow closure; Helios retains photon interaction and
-CT calibration. Proteus does not duplicate those domain laws.
+Kwavers retains acoustic attenuation ([`power_law.rs`](https://github.com/ryancinsight/kwavers/blob/34fa3f47ae07e28d433b10a22c746f2c982e042e/crates/kwavers-medium/src/absorption/power_law.rs)),
+optical response ([`optical.rs`](https://github.com/ryancinsight/kwavers/blob/34fa3f47ae07e28d433b10a22c746f2c982e042e/crates/kwavers-medium/src/optical.rs)), and perfusion
+([`bioheat.rs:76-81`](https://github.com/ryancinsight/kwavers/blob/34fa3f47ae07e28d433b10a22c746f2c982e042e/crates/kwavers-physics/src/thermal/diffusion/bioheat.rs#L76-L81)); `CFDrs` retains fluid rheology
+([`casson.rs`](https://github.com/ryancinsight/CFDrs/blob/b76f00a72132087e6805516cac1b5c4a7c7e2ae3/crates/cfd-core/src/physics/fluid/non_newtonian/casson.rs)) and flow closure; Helios retains photon
+interaction ([`compton.rs`](https://github.com/ryancinsight/helios/blob/ea487343c0ada745402dec54e195d1a28f5acd30/crates/helios-physics/src/compton.rs)) and CT calibration
+([`ct_calibration.rs`](https://github.com/ryancinsight/helios/blob/ea487343c0ada745402dec54e195d1a28f5acd30/crates/helios-physics/src/ct_calibration.rs)). Proteus does not duplicate those domain laws.
 
 Elastic *state* is a material property and lives here; elastic *operators* do
 not. Solid kinematics, stress divergence, balance equations, and contact stay
