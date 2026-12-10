@@ -4,8 +4,8 @@
 //! A composite snapshot does not imply that its properties were measured together.
 
 use aequitas::systems::si::quantities::{
-    AcousticImpedance, Dimensionless, MassDensity, Pressure, SpecificHeatCapacity, ThermalConductivity,
-    ThermodynamicTemperature, Velocity,
+    AcousticImpedance, Dimensionless, MassDensity, Pressure, SpecificHeatCapacity,
+    ThermalConductivity, ThermodynamicTemperature, Velocity,
 };
 use eunomia::{NumericElement, RealField};
 
@@ -131,44 +131,76 @@ impl ReferenceMaterial {
         let (temperature, pressure, density, specific_heat, conductivity, sound_speed, source) =
             match self {
                 WholeBloodNominal => (
-                    ThermodynamicTemperature::from_base(310.15), None,
-                    MassDensity::from_base(1060.0), SpecificHeatCapacity::from_base(3617.0),
-                    ThermalConductivity::from_base(0.52), Velocity::from_base(1584.0), KW_BLOOD,
+                    ThermodynamicTemperature::from_base(310.15),
+                    None,
+                    MassDensity::from_base(1060.0),
+                    SpecificHeatCapacity::from_base(3617.0),
+                    ThermalConductivity::from_base(0.52),
+                    Velocity::from_base(1584.0),
+                    KW_BLOOD,
                 ),
                 WholeBloodLegacyCfd => (
-                    ThermodynamicTemperature::from_base(310.15), None,
-                    MassDensity::from_base(1060.0), SpecificHeatCapacity::from_base(3770.0),
-                    ThermalConductivity::from_base(0.52), Velocity::from_base(1570.0), CFD_BLOOD,
+                    ThermodynamicTemperature::from_base(310.15),
+                    None,
+                    MassDensity::from_base(1060.0),
+                    SpecificHeatCapacity::from_base(3770.0),
+                    ThermalConductivity::from_base(0.52),
+                    Velocity::from_base(1570.0),
+                    CFD_BLOOD,
                 ),
                 Plasma37C => (
-                    ThermodynamicTemperature::from_base(310.15), None,
-                    MassDensity::from_base(1022.0), SpecificHeatCapacity::from_base(3840.0),
-                    ThermalConductivity::from_base(0.55), Velocity::from_base(1553.0), PLASMA_THERMAL,
+                    ThermodynamicTemperature::from_base(310.15),
+                    None,
+                    MassDensity::from_base(1022.0),
+                    SpecificHeatCapacity::from_base(3840.0),
+                    ThermalConductivity::from_base(0.55),
+                    Velocity::from_base(1553.0),
+                    PLASMA_THERMAL,
                 ),
                 Water20C => (
-                    ThermodynamicTemperature::from_base(293.15), Some(Pressure::from_base(101325.0)),
-                    MassDensity::from_base(998.2), SpecificHeatCapacity::from_base(4184.0),
-                    ThermalConductivity::from_base(0.598), Velocity::from_base(1482.0), WATER,
+                    ThermodynamicTemperature::from_base(293.15),
+                    Some(Pressure::from_base(101325.0)),
+                    MassDensity::from_base(998.2),
+                    SpecificHeatCapacity::from_base(4184.0),
+                    ThermalConductivity::from_base(0.598),
+                    Velocity::from_base(1482.0),
+                    WATER,
                 ),
                 Water37C => (
-                    ThermodynamicTemperature::from_base(310.15), Some(Pressure::from_base(101325.0)),
-                    MassDensity::from_base(993.3), SpecificHeatCapacity::from_base(4179.0),
-                    ThermalConductivity::from_base(0.628), Velocity::from_base(1524.0), WATER,
+                    ThermodynamicTemperature::from_base(310.15),
+                    Some(Pressure::from_base(101325.0)),
+                    MassDensity::from_base(993.3),
+                    SpecificHeatCapacity::from_base(4179.0),
+                    ThermalConductivity::from_base(0.628),
+                    Velocity::from_base(1524.0),
+                    WATER,
                 ),
                 SoftTissuePhantom => (
-                    ThermodynamicTemperature::from_base(310.15), None,
-                    MassDensity::from_base(1050.0), SpecificHeatCapacity::from_base(3600.0),
-                    ThermalConductivity::from_base(0.5), Velocity::from_base(1540.0), PHANTOM,
+                    ThermodynamicTemperature::from_base(310.15),
+                    None,
+                    MassDensity::from_base(1050.0),
+                    SpecificHeatCapacity::from_base(3600.0),
+                    ThermalConductivity::from_base(0.5),
+                    Velocity::from_base(1540.0),
+                    PHANTOM,
                 ),
                 AdiposeNominal => (
-                    ThermodynamicTemperature::from_base(310.15), None,
-                    MassDensity::from_base(928.0), SpecificHeatCapacity::from_base(2348.0),
-                    ThermalConductivity::from_base(0.21), Velocity::from_base(1450.0), ADIPOSE,
+                    ThermodynamicTemperature::from_base(310.15),
+                    None,
+                    MassDensity::from_base(928.0),
+                    SpecificHeatCapacity::from_base(2348.0),
+                    ThermalConductivity::from_base(0.21),
+                    Velocity::from_base(1450.0),
+                    ADIPOSE,
                 ),
                 DryAir20C => (
-                    ThermodynamicTemperature::from_base(293.15), Some(Pressure::from_base(101325.0)),
-                    MassDensity::from_base(1.204), SpecificHeatCapacity::from_base(1005.0),
-                    ThermalConductivity::from_base(0.0257), Velocity::from_base(343.0), AIR,
+                    ThermodynamicTemperature::from_base(293.15),
+                    Some(Pressure::from_base(101325.0)),
+                    MassDensity::from_base(1.204),
+                    SpecificHeatCapacity::from_base(1005.0),
+                    ThermalConductivity::from_base(0.0257),
+                    Velocity::from_base(343.0),
+                    AIR,
                 ),
             };
         ReferenceSnapshot {
@@ -245,25 +277,39 @@ impl<T: RealField> ResolvedMaterial<T> {
 impl ReferenceSnapshot {
     /// Reference identity.
     #[must_use]
-    pub const fn material(&self) -> ReferenceMaterial { self.material }
+    pub const fn material(&self) -> ReferenceMaterial {
+        self.material
+    }
     /// Nominal use conditions.
     #[must_use]
-    pub const fn conditions(&self) -> ReferenceConditions { self.conditions }
+    pub const fn conditions(&self) -> ReferenceConditions {
+        self.conditions
+    }
     /// Typed reference density.
     #[must_use]
-    pub const fn density(&self) -> MassDensity { self.density }
+    pub const fn density(&self) -> MassDensity {
+        self.density
+    }
     /// Typed reference heat capacity.
     #[must_use]
-    pub const fn specific_heat(&self) -> SpecificHeatCapacity { self.specific_heat }
+    pub const fn specific_heat(&self) -> SpecificHeatCapacity {
+        self.specific_heat
+    }
     /// Typed reference conductivity.
     #[must_use]
-    pub const fn conductivity(&self) -> ThermalConductivity { self.conductivity }
+    pub const fn conductivity(&self) -> ThermalConductivity {
+        self.conductivity
+    }
     /// Typed reference sound speed.
     #[must_use]
-    pub const fn sound_speed(&self) -> Velocity { self.sound_speed }
+    pub const fn sound_speed(&self) -> Velocity {
+        self.sound_speed
+    }
     /// Per-property evidence.
     #[must_use]
-    pub const fn provenance(&self) -> &[Provenance; 4] { &self.provenance }
+    pub const fn provenance(&self) -> &[Provenance; 4] {
+        &self.provenance
+    }
 
     /// Resolve this explicit frozen snapshot and preserve every supplied override.
     ///
@@ -274,15 +320,27 @@ impl ReferenceSnapshot {
         overrides: MaterialOverrides<T>,
     ) -> Result<ResolvedMaterial<T>, ResolveError<T>> {
         let thermal = ThermophysicalProperties::try_from_quantities(
-            overrides.density.unwrap_or_else(|| MassDensity::from_base(T::from_f64(*self.density.as_base()))),
-            overrides.specific_heat.unwrap_or_else(|| SpecificHeatCapacity::from_base(T::from_f64(*self.specific_heat.as_base()))),
-            overrides.conductivity.unwrap_or_else(|| ThermalConductivity::from_base(T::from_f64(*self.conductivity.as_base()))),
-        ).map_err(ResolveError::Thermophysical)?;
-        let sound_speed = overrides.sound_speed.unwrap_or_else(|| Velocity::from_base(T::from_f64(*self.sound_speed.as_base())));
+            overrides
+                .density
+                .unwrap_or_else(|| MassDensity::from_base(T::from_f64(*self.density.as_base()))),
+            overrides.specific_heat.unwrap_or_else(|| {
+                SpecificHeatCapacity::from_base(T::from_f64(*self.specific_heat.as_base()))
+            }),
+            overrides.conductivity.unwrap_or_else(|| {
+                ThermalConductivity::from_base(T::from_f64(*self.conductivity.as_base()))
+            }),
+        )
+        .map_err(ResolveError::Thermophysical)?;
+        let sound_speed = overrides
+            .sound_speed
+            .unwrap_or_else(|| Velocity::from_base(T::from_f64(*self.sound_speed.as_base())));
         let speed = *sound_speed.as_base();
         if !speed.is_finite() || speed <= <T as NumericElement>::ZERO {
             return Err(ResolveError::SoundSpeed(sound_speed));
         }
-        Ok(ResolvedMaterial { thermal, sound_speed })
+        Ok(ResolvedMaterial {
+            thermal,
+            sound_speed,
+        })
     }
 }
