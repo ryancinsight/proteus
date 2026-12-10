@@ -19,6 +19,8 @@ pub mod elastic;
 pub mod material;
 /// Validated physical material properties.
 pub mod property;
+/// Condition-aware material reference snapshots and override resolution.
+pub mod reference;
 /// Cohesive thermophysical property bundles.
 pub mod thermophysical;
 
