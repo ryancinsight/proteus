@@ -1,5 +1,17 @@
 # Proteus backlog
 
+## Typed material provider expansion (#151, #152)
+
+See [material-provider roadmap](docs/material-provider-roadmap.md) for gates P0–P6.
+- [ ] P0: qualify typed reference catalog, provenance and overrides.
+- [ ] P1: shared typed and range-aware derived properties.
+- [ ] P2: condition/composition metadata, uncertainty and solid catalog evidence (#150).
+- [ ] P3: equations of state, transport, mixture and phase laws.
+- [ ] P4: reusable acoustic, rheological, optical and other material responses.
+- [ ] P5: anisotropy, composite and multiphase contracts.
+- [ ] P6: downstream migration, native performance and stable release evidence.
+
+
 [Atlas v1 dependency backlog and release checklist](docs/atlas-v1-handoffs.md)
 
 
