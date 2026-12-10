@@ -4,7 +4,7 @@
 //! A composite snapshot does not imply that its properties were measured together.
 
 use aequitas::systems::si::quantities::{
-    AcousticImpedance, MassDensity, Pressure, SpecificHeatCapacity, ThermalConductivity,
+    AcousticImpedance, Dimensionless, MassDensity, Pressure, SpecificHeatCapacity, ThermalConductivity,
     ThermodynamicTemperature, Velocity,
 };
 use eunomia::{NumericElement, RealField};
@@ -19,6 +19,8 @@ pub enum ReferenceMaterial {
     WholeBloodNominal,
     /// Explicit historical CFDrs reference, not the default.
     WholeBloodLegacyCfd,
+    /// Composite plasma reference: Treeby acoustic data plus historical thermal inputs.
+    Plasma37C,
     /// Liquid water near atmospheric pressure, 20 degrees Celsius.
     Water20C,
     /// Liquid water near atmospheric pressure, 37 degrees Celsius.
@@ -40,6 +42,8 @@ pub enum Evidence {
     EngineeringAssumption,
     /// Rounded reference model; exact tabulation must be qualified.
     RoundedReference,
+    /// Direct measurement reported in the cited original study.
+    Measured,
 }
 
 /// Source and qualification status of one property.
@@ -57,6 +61,14 @@ const KW_BLOOD: Provenance = Provenance {
 };
 const CFD_BLOOD: Provenance = Provenance {
     source: "CFDrs 297a10d926896674ac40f1c12fc6760d01442807, blood/constants.rs; Fung (1993) attribution unverified",
+    evidence: Evidence::LegacyUnverified,
+};
+const TREEBY: Provenance = Provenance {
+    source: "Treeby et al. (2011), Table 3, doi:10.1016/j.ultrasmedbio.2010.10.020",
+    evidence: Evidence::Measured,
+};
+const PLASMA_THERMAL: Provenance = Provenance {
+    source: "Kwavers b16c3363bc09c009b19298c25065d9d6e2d267ab, plasma thermal constants; original pages unverified",
     evidence: Evidence::LegacyUnverified,
 };
 const WATER: Provenance = Provenance {
@@ -84,6 +96,8 @@ pub struct ReferenceConditions {
     pub temperature: ThermodynamicTemperature,
     /// Absolute pressure when known.
     pub pressure: Option<Pressure>,
+    /// Nominal red-cell volume fraction when specified; None means unknown or inapplicable.
+    pub hematocrit: Option<Dimensionless>,
 }
 
 /// Typed reference snapshot. Provenance order is density, heat capacity,
@@ -91,19 +105,19 @@ pub struct ReferenceConditions {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ReferenceSnapshot {
     /// Reference identity.
-    pub material: ReferenceMaterial,
+    material: ReferenceMaterial,
     /// Conditions of intended use.
-    pub conditions: ReferenceConditions,
+    conditions: ReferenceConditions,
     /// Reference mass density.
-    pub density: MassDensity,
+    density: MassDensity,
     /// Reference isobaric specific heat.
-    pub specific_heat: SpecificHeatCapacity,
+    specific_heat: SpecificHeatCapacity,
     /// Reference thermal conductivity.
-    pub conductivity: ThermalConductivity,
+    conductivity: ThermalConductivity,
     /// Reference small-signal sound speed.
-    pub sound_speed: Velocity,
+    sound_speed: Velocity,
     /// Per-property source information.
-    pub provenance: [Provenance; 4],
+    provenance: [Provenance; 4],
 }
 
 impl ReferenceMaterial {
@@ -111,7 +125,7 @@ impl ReferenceMaterial {
     #[must_use]
     pub const fn snapshot(self) -> ReferenceSnapshot {
         use ReferenceMaterial::{
-            AdiposeNominal, DryAir20C, SoftTissuePhantom, Water20C, Water37C,
+            AdiposeNominal, DryAir20C, Plasma37C, SoftTissuePhantom, Water20C, Water37C,
             WholeBloodLegacyCfd, WholeBloodNominal,
         };
         let (temperature, pressure, density, specific_heat, conductivity, sound_speed, source) =
@@ -125,6 +139,11 @@ impl ReferenceMaterial {
                     ThermodynamicTemperature::from_base(310.15), None,
                     MassDensity::from_base(1060.0), SpecificHeatCapacity::from_base(3770.0),
                     ThermalConductivity::from_base(0.52), Velocity::from_base(1570.0), CFD_BLOOD,
+                ),
+                Plasma37C => (
+                    ThermodynamicTemperature::from_base(310.15), None,
+                    MassDensity::from_base(1022.0), SpecificHeatCapacity::from_base(3840.0),
+                    ThermalConductivity::from_base(0.55), Velocity::from_base(1553.0), PLASMA_THERMAL,
                 ),
                 Water20C => (
                     ThermodynamicTemperature::from_base(293.15), Some(Pressure::from_base(101325.0)),
@@ -154,12 +173,22 @@ impl ReferenceMaterial {
             };
         ReferenceSnapshot {
             material: self,
-            conditions: ReferenceConditions { temperature, pressure },
+            conditions: ReferenceConditions {
+                temperature,
+                pressure,
+                hematocrit: match self {
+                    Plasma37C => Some(Dimensionless::from_base(0.0)),
+                    _ => None,
+                },
+            },
             density,
             specific_heat,
             conductivity,
             sound_speed,
-            provenance: [source; 4],
+            provenance: match self {
+                Plasma37C => [TREEBY, PLASMA_THERMAL, PLASMA_THERMAL, TREEBY],
+                _ => [source; 4],
+            },
         }
     }
 }
@@ -214,6 +243,28 @@ impl<T: RealField> ResolvedMaterial<T> {
 }
 
 impl ReferenceSnapshot {
+    /// Reference identity.
+    #[must_use]
+    pub const fn material(&self) -> ReferenceMaterial { self.material }
+    /// Nominal use conditions.
+    #[must_use]
+    pub const fn conditions(&self) -> ReferenceConditions { self.conditions }
+    /// Typed reference density.
+    #[must_use]
+    pub const fn density(&self) -> MassDensity { self.density }
+    /// Typed reference heat capacity.
+    #[must_use]
+    pub const fn specific_heat(&self) -> SpecificHeatCapacity { self.specific_heat }
+    /// Typed reference conductivity.
+    #[must_use]
+    pub const fn conductivity(&self) -> ThermalConductivity { self.conductivity }
+    /// Typed reference sound speed.
+    #[must_use]
+    pub const fn sound_speed(&self) -> Velocity { self.sound_speed }
+    /// Per-property evidence.
+    #[must_use]
+    pub const fn provenance(&self) -> &[Provenance; 4] { &self.provenance }
+
     /// Resolve this explicit frozen snapshot and preserve every supplied override.
     ///
     /// # Errors
