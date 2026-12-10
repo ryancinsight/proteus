@@ -13,6 +13,8 @@ extern crate alloc;
 
 /// Constitutive-law contracts and static implementations.
 pub mod constitutive;
+pub mod electromagnetism;
+
 /// Isotropic linear-elastic moduli and the named-solid catalog.
 pub mod elastic;
 /// Material identity and law composition.
