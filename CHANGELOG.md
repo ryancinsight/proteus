@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.5.0] - Unreleased
+
+### Breaking
+
+- [minor] Upgrade the public providers to Aequitas 0.11 and Eunomia 0.13.
+  Material APIs take and return Aequitas 0.11 quantities and are bounded by
+  Eunomia 0.13 `RealField`/`NumericElement`, so callers must resolve the same
+  provider versions. No Proteus source changed: the Aequitas 0.7-0.11 and
+  Eunomia 0.13 breaking changes touch no item this crate uses, and all
+  existing tests pass unchanged. The `mnemosyne-memory` dev-dependency moves
+  to 0.11.
+
+## [0.4.0] - 2026-12-12
+
+### Breaking
+
+- [major] Upgrade the public Aequitas provider from 0.5 to 0.6. Pass
+  Aequitas 0.6 quantities to material APIs. (Entry added with 0.5.0; the
+  0.4.0 release shipped without one.)
+
 ## [0.3.0] - 2026-11-20
 
 ### Breaking
