@@ -12,6 +12,14 @@
   existing tests pass unchanged. The `mnemosyne-memory` dev-dependency moves
   to 0.11.
 
+## [0.4.0] - 2026-12-12
+
+### Breaking
+
+- [major] Upgrade the public Aequitas provider from 0.5 to 0.6. Pass
+  Aequitas 0.6 quantities to material APIs. (Entry added with 0.5.0; the
+  0.4.0 release shipped without one.)
+
 ## [0.3.0] - 2026-11-20
 
 ### Breaking
