@@ -12,6 +12,15 @@ isotropic-solid catalog.
 
 The name refers to Proteus, the shape-changing Greek sea god.
 
+## Material provider expansion
+
+See the [typed material and constitutive-law roadmap](docs/material-provider-roadmap.md)
+for reference selection, provenance, overrides, derived properties, source
+qualification, and the planned expansion across fluids, tissues, solids and
+multiphase materials. The initial `reference` module provides explicit frozen
+reference snapshots, generic typed resolution and shared acoustic impedance.
+Provisional reference evidence is labeled; it is not a patient-specific model.
+
 ## Boundary
 
 Proteus owns:
