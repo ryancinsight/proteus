@@ -35,12 +35,8 @@ fn engineering_pair_round_trips_for_every_supported_real_scalar() {
 
 fn assert_wave_speed_round_trip<T: RealField>(c_p: f64, c_s: f64, rho: f64) {
     let density = DensityQuantity::from_base(T::from_f64(rho));
-    let state = IsotropicModuli::from_wave_speeds(
-        Velocity::from_base(T::from_f64(c_p)),
-        Velocity::from_base(T::from_f64(c_s)),
-        density,
-    )
-    .expect("speeds satisfy the positive-definite condition");
+    let state = try_speeds(T::from_f64(c_p), T::from_f64(c_s), density)
+        .expect("speeds satisfy the positive-definite condition");
 
     assert_close(
         state

@@ -1,6 +1,25 @@
 # Changelog
 
-## [0.5.0] - Unreleased
+## [0.6.0] - Unreleased
+
+### Breaking
+
+- [minor] Isotropic elastic quantities are role newtypes over Aequitas
+  `ElasticModulus`, not interchangeable `Pressure` values. `from_lame` takes
+  `LameLambda` and `ShearModulus`. `from_young_poisson` takes `YoungsModulus`
+  and `PoissonsRatio` (open interval `(-1, 1/2)`). `from_wave_speeds` takes
+  `CompressionalWaveSpeed` and `ShearWaveSpeed`. The accessors return those
+  roles. `NamedIsotropicSolid::thermal_expansion` returns
+  `LinearExpansionCoefficient`, and `density_response` maps it to the
+  isotropic density law `beta = -3 alpha`. `ElasticQuantity` gains
+  `BulkModulus`, `PWaveModulus`, and `LinearExpansion`. Wrap a modulus at the
+  boundary with `new`, `from_pressure`, or `ElasticModulus::from_unit`.
+  Poisson's ratio stays a proteus newtype over untagged `Dimensionless` until
+  aequitas#232. The pressure bridge still uses untagged `Pressure` until
+  aequitas#230. Callers of these signatures must adopt the roles when they
+  move to 0.6.0.
+
+## [0.5.0] - 2026-12-14
 
 ### Breaking
 

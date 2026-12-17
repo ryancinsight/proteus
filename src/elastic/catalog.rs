@@ -1,10 +1,12 @@
 use aequitas::systems::si::quantities::{
-    Dimensionless, MassDensity as DensityQuantity, Pressure, ReciprocalTemperature,
+    Dimensionless, ElasticModulus, MassDensity as DensityQuantity, ReciprocalTemperature,
     SpecificHeatCapacity as HeatCapacityQuantity, ThermalConductivity as ConductivityQuantity,
 };
 use eunomia::RealField;
 
-use super::{InvalidElasticModuli, IsotropicModuli};
+use super::{
+    InvalidElasticModuli, IsotropicModuli, LinearExpansionCoefficient, PoissonsRatio, YoungsModulus,
+};
 use crate::{ThermophysicalProperties, property::MassDensity};
 
 /// Cohesive isotropic-solid state: elastic moduli plus mass density.
@@ -162,8 +164,12 @@ impl NamedIsotropicSolid {
     pub fn solid<T: RealField>(self) -> Result<IsotropicSolid<T>, InvalidElasticModuli<T>> {
         let constants = self.constants();
         let moduli = IsotropicModuli::from_young_poisson(
-            Pressure::from_base(T::from_f64(constants.youngs_modulus)),
-            Dimensionless::from_base(T::from_f64(constants.poissons_ratio)),
+            YoungsModulus::new(ElasticModulus::from_base(T::from_f64(
+                constants.youngs_modulus,
+            )))?,
+            PoissonsRatio::new(Dimensionless::from_base(T::from_f64(
+                constants.poissons_ratio,
+            )))?,
         )?;
         let density = MassDensity::new(constants.density_quantity::<T>()).map_err(|invalid| {
             InvalidElasticModuli::new(
@@ -194,8 +200,10 @@ impl NamedIsotropicSolid {
 
     /// Return the entry's linear thermal-expansion coefficient `alpha`.
     #[must_use]
-    pub fn thermal_expansion<T: RealField>(self) -> ReciprocalTemperature<T> {
-        ReciprocalTemperature::from_base(T::from_f64(self.constants().thermal_expansion))
+    pub fn thermal_expansion<T: RealField>(self) -> LinearExpansionCoefficient<T> {
+        LinearExpansionCoefficient::from_admitted(ReciprocalTemperature::from_base(T::from_f64(
+            self.constants().thermal_expansion,
+        )))
     }
 
     /// Return the entry's canonical name.

@@ -9,10 +9,7 @@ proptest::proptest! {
         young in 1e3_f64..5e12,
         poisson in -0.99_f64..0.49,
     ) {
-        let state = IsotropicModuli::from_young_poisson(
-            Pressure::from_base(young),
-            Dimensionless::from_base(poisson),
-        ).expect("inside the domain");
+        let state = try_young(young, poisson).expect("inside the domain");
 
         let condition = round_trip_condition(poisson);
         let bound = f64::EPSILON * RELATIVE_TOLERANCE_ULP * condition;
@@ -36,10 +33,7 @@ proptest::proptest! {
         young in 1e3_f64..5e12,
         poisson in -0.99_f64..0.49,
     ) {
-        let state = IsotropicModuli::from_young_poisson(
-            Pressure::from_base(young),
-            Dimensionless::from_base(poisson),
-        ).expect("inside the domain");
+        let state = try_young(young, poisson).expect("inside the domain");
 
         proptest::prop_assert!(*state.shear_modulus().as_base() > 0.0);
         proptest::prop_assert!(state.bulk_modulus().into_base() > 0.0);
@@ -54,11 +48,7 @@ proptest::proptest! {
     ) {
         let c_p = c_s * ratio;
         let density = DensityQuantity::from_base(rho);
-        let state = IsotropicModuli::from_wave_speeds(
-            Velocity::from_base(c_p),
-            Velocity::from_base(c_s),
-            density,
-        ).expect("ratio exceeds sqrt(4/3)");
+        let state = try_speeds(c_p, c_s, density).expect("ratio exceeds sqrt(4/3)");
 
         let recovered_s = state.shear_wave_speed(density).expect("positive").into_base();
         let recovered_p = state.compressional_wave_speed(density).expect("positive").into_base();
@@ -75,10 +65,7 @@ proptest::proptest! {
         rho_b in 1.0_f64..2e4,
     ) {
         // Moduli are density-free; only the derived speeds carry rho.
-        let state = IsotropicModuli::from_young_poisson(
-            Pressure::from_base(young),
-            Dimensionless::from_base(poisson),
-        ).expect("inside the domain");
+        let state = try_young(young, poisson).expect("inside the domain");
 
         let speed_a = state.shear_wave_speed(DensityQuantity::from_base(rho_a)).expect("positive");
         let speed_b = state.shear_wave_speed(DensityQuantity::from_base(rho_b)).expect("positive");

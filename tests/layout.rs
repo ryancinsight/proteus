@@ -9,12 +9,15 @@
 use core::mem::{align_of, size_of};
 
 use aequitas::systems::si::quantities::{
-    MassDensity as DensityQuantity, SpecificHeatCapacity as HeatCapacityQuantity,
-    ThermalConductivity as ConductivityQuantity,
+    Dimensionless, ElasticModulus, MassDensity as DensityQuantity, ReciprocalTemperature,
+    SpecificHeatCapacity as HeatCapacityQuantity, ThermalConductivity as ConductivityQuantity,
+    Velocity,
 };
 use mnemosyne::counting::{AllocationDelta, CountingAllocator};
 use proteus::{
-    ConstantLaw, MassDensity, Material, NoState, SpecificHeatCapacity, ThermalConductivity,
+    BulkModulus, CompressionalWaveSpeed, ConstantLaw, IsotropicModuli, LameLambda,
+    LinearExpansionCoefficient, MassDensity, Material, NoState, PWaveModulus, PoissonsRatio,
+    ShearModulus, ShearWaveSpeed, SpecificHeatCapacity, ThermalConductivity, YoungsModulus,
 };
 
 mod common;
@@ -41,6 +44,44 @@ fn property_newtypes_are_transparent_over_their_quantities() {
         size_of::<ThermalConductivity<f64>>(),
         size_of::<ConductivityQuantity<f64>>()
     );
+    assert_eq!(
+        size_of::<LameLambda<f64>>(),
+        size_of::<ElasticModulus<f64>>()
+    );
+    assert_eq!(
+        align_of::<LameLambda<f64>>(),
+        align_of::<ElasticModulus<f64>>()
+    );
+    assert_eq!(
+        size_of::<ShearModulus<f32>>(),
+        size_of::<ElasticModulus<f32>>()
+    );
+    assert_eq!(
+        size_of::<YoungsModulus<f64>>(),
+        size_of::<ElasticModulus<f64>>()
+    );
+    assert_eq!(
+        size_of::<BulkModulus<f64>>(),
+        size_of::<ElasticModulus<f64>>()
+    );
+    assert_eq!(
+        size_of::<PWaveModulus<f64>>(),
+        size_of::<ElasticModulus<f64>>()
+    );
+    assert_eq!(
+        size_of::<PoissonsRatio<f64>>(),
+        size_of::<Dimensionless<f64>>()
+    );
+    assert_eq!(
+        size_of::<CompressionalWaveSpeed<f64>>(),
+        size_of::<Velocity<f64>>()
+    );
+    assert_eq!(size_of::<ShearWaveSpeed<f32>>(), size_of::<Velocity<f32>>());
+    assert_eq!(
+        size_of::<LinearExpansionCoefficient<f64>>(),
+        size_of::<ReciprocalTemperature<f64>>()
+    );
+    assert_eq!(size_of::<IsotropicModuli<f64>>(), 2 * size_of::<f64>());
 }
 
 #[test]

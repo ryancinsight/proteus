@@ -8,7 +8,12 @@ Proteus is the Atlas owner for shared material properties and constitutive-law
 contracts. Phase 1 provides validated isotropic thermophysical properties and
 statically dispatched constant, linear, and quadratic temperature response.
 Phase 2 adds the isotropic linear-elastic conversion contract and the named
-isotropic-solid catalog.
+isotropic-solid catalog. Lamé's first parameter, the shear, Young's, bulk and
+P-wave moduli, Poisson's ratio, and the two wave speeds are distinct
+transparent roles, so one cannot be passed where another is required. The
+catalog's linear expansion coefficient is likewise distinct from a
+temperature-response coefficient; its density response applies the isotropic
+factor `-3 alpha`.
 
 The name refers to Proteus, the shape-changing Greek sea god.
 
@@ -78,6 +83,8 @@ assert_eq!(evaluated.thermal_diffusivity().into_base(), 1.5e-7);
 src/
 ├── elastic/
 │   ├── moduli.rs         # (E, nu) <-> (lambda, mu) <-> (c_p, c_s) contract
+│   ├── role.rs           # modulus, Poisson-ratio, and wave-speed roles
+│   ├── expansion.rs      # linear-expansion coefficient and density response
 │   ├── catalog.rs        # named isotropic solids + cohesive solid bundle
 │   └── error.rs          # typed elastic validity failure
 ├── constitutive/
