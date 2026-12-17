@@ -12,12 +12,46 @@
 //! without such a derivation would be gaming, not evidence.
 
 use aequitas::systems::si::quantities::{
-    Dimensionless, MassDensity as DensityQuantity, Pressure, Velocity,
+    Dimensionless, ElasticModulus, MassDensity as DensityQuantity, Velocity,
 };
 use eunomia::{NumericElement, RealField};
 use proteus::{
-    ElasticConstraint, ElasticQuantity, IsotropicModuli, NamedIsotropicSolid, property::MassDensity,
+    CompressionalWaveSpeed, ElasticConstraint, ElasticQuantity, InvalidElasticModuli,
+    IsotropicModuli, LameLambda, NamedIsotropicSolid, PoissonsRatio, ShearModulus, ShearWaveSpeed,
+    YoungsModulus, property::MassDensity,
 };
+
+pub(crate) fn try_lame<T: RealField>(
+    lambda: T,
+    mu: T,
+) -> Result<IsotropicModuli<T>, InvalidElasticModuli<T>> {
+    IsotropicModuli::from_lame(
+        LameLambda::new(ElasticModulus::from_base(lambda))?,
+        ShearModulus::new(ElasticModulus::from_base(mu))?,
+    )
+}
+
+pub(crate) fn try_young<T: RealField>(
+    young: T,
+    poisson: T,
+) -> Result<IsotropicModuli<T>, InvalidElasticModuli<T>> {
+    IsotropicModuli::from_young_poisson(
+        YoungsModulus::new(ElasticModulus::from_base(young))?,
+        PoissonsRatio::new(Dimensionless::from_base(poisson))?,
+    )
+}
+
+pub(crate) fn try_speeds<T: RealField>(
+    compressional: T,
+    shear: T,
+    density: DensityQuantity<T>,
+) -> Result<IsotropicModuli<T>, InvalidElasticModuli<T>> {
+    IsotropicModuli::from_wave_speeds(
+        CompressionalWaveSpeed::new(Velocity::from_base(compressional))?,
+        ShearWaveSpeed::new(Velocity::from_base(shear))?,
+        density,
+    )
+}
 
 const RELATIVE_TOLERANCE_ULP: f64 = 16.0;
 
@@ -64,11 +98,8 @@ fn assert_close_scaled<T: RealField>(actual: T, expected: T, condition: f64, con
 }
 
 fn moduli<T: RealField>(young: f64, poisson: f64) -> IsotropicModuli<T> {
-    IsotropicModuli::from_young_poisson(
-        Pressure::from_base(T::from_f64(young)),
-        Dimensionless::from_base(T::from_f64(poisson)),
-    )
-    .expect("published constants lie inside the positive-definite domain")
+    try_young(T::from_f64(young), T::from_f64(poisson))
+        .expect("published constants lie inside the positive-definite domain")
 }
 
 // Each section below is a module of this one test binary: the sections
@@ -78,4 +109,5 @@ mod catalog;
 mod identities;
 mod properties;
 mod round_trip;
+mod typing;
 mod validity_domain;

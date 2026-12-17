@@ -11,12 +11,18 @@ pub enum ElasticQuantity {
     LameLambda,
     /// Shear modulus `mu`, Lame's second parameter.
     ShearModulus,
+    /// Bulk modulus `K`.
+    BulkModulus,
+    /// P-wave (longitudinal) modulus `M`.
+    PWaveModulus,
     /// Compressional (P) wave speed `c_p`.
     CompressionalWaveSpeed,
     /// Shear (S) wave speed `c_s`.
     ShearWaveSpeed,
     /// Mass density `rho`.
     MassDensity,
+    /// Linear thermal-expansion coefficient `alpha`.
+    LinearExpansion,
 }
 
 /// Constraint imposed on an elastic quantity or on the moduli pair.

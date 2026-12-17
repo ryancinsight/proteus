@@ -29,8 +29,9 @@ pub use constitutive::{
     TemperatureRole, TemperatureValidity, ThermophysicalResponseSet,
 };
 pub use elastic::{
-    ElasticConstraint, ElasticQuantity, InvalidElasticModuli, IsotropicModuli, IsotropicSolid,
-    NamedIsotropicSolid,
+    BulkModulus, CompressionalWaveSpeed, ElasticConstraint, ElasticQuantity, InvalidElasticModuli,
+    IsotropicModuli, IsotropicSolid, LameLambda, LinearExpansionCoefficient, NamedIsotropicSolid,
+    PWaveModulus, PoissonsRatio, ShearModulus, ShearWaveSpeed, YoungsModulus,
 };
 pub use material::Material;
 pub use property::{

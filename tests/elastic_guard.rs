@@ -1,7 +1,14 @@
 //! Public value and scalar-wrapper coverage at the residual guard transitions.
-use aequitas::systems::si::quantities::Pressure;
+use aequitas::systems::si::quantities::ElasticModulus;
 use eunomia::{F32, F64, RealField};
-use proteus::IsotropicModuli;
+use proteus::{InvalidElasticModuli, IsotropicModuli, LameLambda, ShearModulus};
+
+fn try_lame<T: RealField>(lambda: T, mu: T) -> Result<IsotropicModuli<T>, InvalidElasticModuli<T>> {
+    IsotropicModuli::from_lame(
+        LameLambda::new(ElasticModulus::from_base(lambda))?,
+        ShearModulus::new(ElasticModulus::from_base(mu))?,
+    )
+}
 
 trait Native: RealField {
     type Wrapped: RealField;
@@ -51,11 +58,7 @@ fn boundary_values<T: Native>() {
             continue;
         }
         let values: Vec<_> = f[1..].iter().map(|v| T::parse_bits(v)).collect();
-        let state = IsotropicModuli::from_lame(
-            Pressure::from_base(values[0]),
-            Pressure::from_base(values[1]),
-        )
-        .expect("positive exact bulk");
+        let state = try_lame(values[0], values[1]).expect("positive exact bulk");
         for (got, want) in [
             (state.youngs_modulus().into_base(), values[2]),
             (state.bulk_modulus().into_base(), values[3]),
@@ -88,13 +91,8 @@ fn wrappers<T: Native>() {
             }
             let l = T::parse_bits(f[1]);
             let m = T::parse_bits(f[2]);
-            let native = IsotropicModuli::from_lame(Pressure::from_base(l), Pressure::from_base(m))
-                .expect("native admitted state");
-            let wrapped = IsotropicModuli::from_lame(
-                Pressure::from_base(l.wrap()),
-                Pressure::from_base(m.wrap()),
-            )
-            .expect("transparent wrapper admitted state");
+            let native = try_lame(l, m).expect("native admitted state");
+            let wrapped = try_lame(l.wrap(), m.wrap()).expect("transparent wrapper admitted state");
             let actual = [
                 T::unwrapped(wrapped.youngs_modulus().into_base()),
                 T::unwrapped(wrapped.bulk_modulus().into_base()),

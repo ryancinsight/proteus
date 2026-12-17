@@ -1,21 +1,17 @@
-use aequitas::systems::si::quantities::Pressure;
-use proteus::IsotropicModuli;
+use super::try_lame;
 #[test]
 fn finite_auxetic_young_single() {
-    let s = IsotropicModuli::from_lame(
-        Pressure::from_base(f32::from_bits(0xfea7_711f)),
-        Pressure::from_base(f32::from_bits(0x7f48_0000)),
-    )
-    .expect("positive exact bulk");
+    let s = try_lame(f32::from_bits(0xfea7_711f), f32::from_bits(0x7f48_0000))
+        .expect("positive exact bulk");
     let got = s.youngs_modulus().into_base();
     assert!(got.is_finite(), "exact E is below MAX; got {got}");
     assert!(got.to_bits().abs_diff(0x7f7f_fffe) <= 8);
 }
 #[test]
 fn finite_auxetic_young_double() {
-    let s = IsotropicModuli::from_lame(
-        Pressure::from_base(f64::from_bits(0xffd3_3333_3333_3334)),
-        Pressure::from_base(f64::from_bits(0x7fe8_0000_0000_0000)),
+    let s = try_lame(
+        f64::from_bits(0xffd3_3333_3333_3334),
+        f64::from_bits(0x7fe8_0000_0000_0000),
     )
     .expect("positive exact bulk");
     let got = s.youngs_modulus().into_base();
@@ -24,11 +20,8 @@ fn finite_auxetic_young_double() {
 }
 #[test]
 fn bulk_below_ieee_overflow_midpoint_single() {
-    let s = IsotropicModuli::from_lame(
-        Pressure::from_base(f32::from_bits(0x7eaa_aaad)),
-        Pressure::from_base(f32::from_bits(0x7f7f_fffd)),
-    )
-    .expect("positive exact bulk");
+    let s = try_lame(f32::from_bits(0x7eaa_aaad), f32::from_bits(0x7f7f_fffd))
+        .expect("positive exact bulk");
     let got = s.bulk_modulus().into_base();
     assert!(
         got.is_finite(),
@@ -38,11 +31,7 @@ fn bulk_below_ieee_overflow_midpoint_single() {
 }
 #[test]
 fn bulk_below_ieee_overflow_midpoint_double() {
-    let s = IsotropicModuli::from_lame(
-        Pressure::from_base(f64::from_bits(0x7fd5_5555_5555_5555)),
-        Pressure::from_base(f64::MAX),
-    )
-    .expect("positive exact bulk");
+    let s = try_lame(f64::from_bits(0x7fd5_5555_5555_5555), f64::MAX).expect("positive exact bulk");
     let got = s.bulk_modulus().into_base();
     assert!(
         got.is_finite(),
@@ -86,11 +75,7 @@ fn neighborhoods<T: FixtureScalar>() {
             continue;
         }
         let values: Vec<_> = fields[1..].iter().map(|s| T::parse_bits(s)).collect();
-        let state = IsotropicModuli::from_lame(
-            Pressure::from_base(values[0]),
-            Pressure::from_base(values[1]),
-        )
-        .expect("positive exact bulk");
+        let state = try_lame(values[0], values[1]).expect("positive exact bulk");
         for (got, want) in [
             (state.youngs_modulus().into_base(), values[2]),
             (state.bulk_modulus().into_base(), values[3]),

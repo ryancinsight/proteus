@@ -1,9 +1,12 @@
 use aequitas::systems::si::quantities::{
-    Dimensionless, MassDensity as DensityQuantity, Pressure, Velocity,
+    Dimensionless, ElasticModulus, MassDensity as DensityQuantity, Velocity,
 };
 use eunomia::{NumericElement, RealField};
 
-use super::{ElasticConstraint, ElasticQuantity, InvalidElasticModuli, range};
+use super::{
+    BulkModulus, CompressionalWaveSpeed, ElasticConstraint, ElasticQuantity, InvalidElasticModuli,
+    LameLambda, PWaveModulus, PoissonsRatio, ShearModulus, ShearWaveSpeed, YoungsModulus, range,
+};
 
 /// Validated isotropic linear-elastic moduli.
 ///
@@ -32,12 +35,14 @@ use super::{ElasticConstraint, ElasticQuantity, InvalidElasticModuli, range};
 /// # Examples
 ///
 /// ```
-/// use aequitas::systems::si::quantities::{Dimensionless, Pressure};
-/// use proteus::IsotropicModuli;
+/// use aequitas::systems::si::quantities::{Dimensionless, ElasticModulus};
+/// use aequitas::systems::si::units::Pascal;
+/// use aequitas::unit::{Prefixed, prefixes::Giga};
+/// use proteus::{IsotropicModuli, PoissonsRatio, YoungsModulus};
 ///
 /// let steel = IsotropicModuli::from_young_poisson(
-///     Pressure::from_base(200e9_f64),
-///     Dimensionless::from_base(0.3),
+///     YoungsModulus::new(ElasticModulus::from_unit::<Prefixed<Giga, Pascal>>(200.0_f64))?,
+///     PoissonsRatio::new(Dimensionless::from_base(0.3))?,
 /// )?;
 ///
 /// // mu = E / (2 (1 + nu))
@@ -45,11 +50,44 @@ use super::{ElasticConstraint, ElasticQuantity, InvalidElasticModuli, range};
 /// assert!((*steel.shear_modulus().as_base() - expected).abs() <= expected * 1e-12);
 /// # Ok::<(), proteus::InvalidElasticModuli<f64>>(())
 /// ```
+///
+/// Swapping the two Lamé arguments is a type error, as is passing a bulk
+/// modulus where a shear modulus is required.
+///
+/// ```compile_fail,E0308
+/// use proteus::{IsotropicModuli, LameLambda, ShearModulus};
+///
+/// fn admit(lambda: LameLambda<f64>, mu: ShearModulus<f64>) {
+///     let _ = IsotropicModuli::from_lame(mu, lambda);
+/// }
+/// ```
+///
+/// ```compile_fail,E0308
+/// use proteus::{BulkModulus, ShearModulus};
+///
+/// fn require_shear(_: ShearModulus<f64>) {}
+///
+/// fn pass_bulk(bulk: BulkModulus<f64>) {
+///     require_shear(bulk);
+/// }
+/// ```
+///
+/// ```compile_fail,E0308
+/// use aequitas::systems::si::quantities::MassDensity;
+/// use proteus::{CompressionalWaveSpeed, IsotropicModuli, ShearWaveSpeed};
+///
+/// fn admit(compressional: CompressionalWaveSpeed<f64>, shear: ShearWaveSpeed<f64>) {
+///     let density = MassDensity::from_base(1.0_f64);
+///     let _ = IsotropicModuli::from_wave_speeds(shear, compressional, density);
+/// }
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct IsotropicModuli<T> {
-    lame_lambda: Pressure<T>,
-    shear_modulus: Pressure<T>,
+    lame_lambda: LameLambda<T>,
+    shear_modulus: ShearModulus<T>,
 }
+
+const _: [(); core::mem::size_of::<IsotropicModuli<f64>>()] = [(); 2 * core::mem::size_of::<f64>()];
 
 impl<T: RealField> IsotropicModuli<T> {
     #[inline]
@@ -65,8 +103,8 @@ impl<T: RealField> IsotropicModuli<T> {
     /// is not finite and positive, or when the bulk modulus
     /// `K = lambda + 2mu/3` is not positive.
     pub fn from_lame(
-        lame_lambda: Pressure<T>,
-        shear_modulus: Pressure<T>,
+        lame_lambda: LameLambda<T>,
+        shear_modulus: ShearModulus<T>,
     ) -> Result<Self, InvalidElasticModuli<T>> {
         let lambda = lame_lambda.into_base();
         let mu = shear_modulus.into_base();
@@ -98,8 +136,8 @@ impl<T: RealField> IsotropicModuli<T> {
         }
 
         Ok(Self {
-            lame_lambda: Pressure::from_base(lambda),
-            shear_modulus: Pressure::from_base(mu),
+            lame_lambda: LameLambda::from_admitted(ElasticModulus::from_base(lambda)),
+            shear_modulus: ShearModulus::from_admitted(ElasticModulus::from_base(mu)),
         })
     }
 
@@ -117,8 +155,8 @@ impl<T: RealField> IsotropicModuli<T> {
     /// Returns [`InvalidElasticModuli`] when `E` is not finite and positive or
     /// when `nu` lies outside `(-1, 1/2)`.
     pub fn from_young_poisson(
-        youngs_modulus: Pressure<T>,
-        poissons_ratio: Dimensionless<T>,
+        youngs_modulus: YoungsModulus<T>,
+        poissons_ratio: PoissonsRatio<T>,
     ) -> Result<Self, InvalidElasticModuli<T>> {
         let young = youngs_modulus.into_base();
         let nu = poissons_ratio.into_base();
@@ -143,7 +181,10 @@ impl<T: RealField> IsotropicModuli<T> {
         let mu = young / (Self::two() * (one + nu));
         let lambda = young * nu / ((one + nu) * (one - Self::two() * nu));
 
-        Self::from_lame(Pressure::from_base(lambda), Pressure::from_base(mu))
+        Self::from_lame(
+            LameLambda::from_admitted(ElasticModulus::from_base(lambda)),
+            ShearModulus::from_admitted(ElasticModulus::from_base(mu)),
+        )
     }
 
     /// Construct from isotropic wave speeds and density.
@@ -161,8 +202,8 @@ impl<T: RealField> IsotropicModuli<T> {
     /// finite and positive, or when the speeds violate the positive-definite
     /// condition.
     pub fn from_wave_speeds(
-        compressional_wave_speed: Velocity<T>,
-        shear_wave_speed: Velocity<T>,
+        compressional_wave_speed: CompressionalWaveSpeed<T>,
+        shear_wave_speed: ShearWaveSpeed<T>,
         density: DensityQuantity<T>,
     ) -> Result<Self, InvalidElasticModuli<T>> {
         let rho = density.into_base();
@@ -195,39 +236,57 @@ impl<T: RealField> IsotropicModuli<T> {
         let mu = rho * c_s * c_s;
         let lambda = rho * (c_p * c_p - Self::two() * c_s * c_s);
 
-        Self::from_lame(Pressure::from_base(lambda), Pressure::from_base(mu))
+        Self::from_lame(
+            LameLambda::from_admitted(ElasticModulus::from_base(lambda)),
+            ShearModulus::from_admitted(ElasticModulus::from_base(mu)),
+        )
     }
 
     /// Derive Young's modulus `E = mu (3 lambda + 2 mu) / (lambda + mu)`.
+    ///
+    /// The result is the identity's native rounding, including a non-finite
+    /// value when the identity overflows. [`YoungsModulus::new`] rejects that
+    /// value when it is offered again as an input.
     #[must_use]
-    pub fn youngs_modulus(&self) -> Pressure<T> {
+    pub fn youngs_modulus(&self) -> YoungsModulus<T> {
         let lambda = *self.lame_lambda.as_base();
         let mu = *self.shear_modulus.as_base();
-        Pressure::from_base(range::young(lambda, mu))
+        YoungsModulus::from_admitted(ElasticModulus::from_base(range::young(lambda, mu)))
     }
 
     /// Derive Poisson's ratio `nu = lambda / (2 (lambda + mu))`.
+    ///
+    /// The result is the identity's native rounding. [`PoissonsRatio::new`]
+    /// still requires the open interval `(-1, 1/2)` on input.
     #[must_use]
-    pub fn poissons_ratio(&self) -> Dimensionless<T> {
+    pub fn poissons_ratio(&self) -> PoissonsRatio<T> {
         let lambda = *self.lame_lambda.as_base();
         let mu = *self.shear_modulus.as_base();
-        Dimensionless::from_base(range::poisson(lambda, mu))
+        PoissonsRatio::from_admitted(Dimensionless::from_base(range::poisson(lambda, mu)))
     }
 
     /// Derive the bulk modulus `K = lambda + 2 mu / 3`.
+    ///
+    /// The result is the identity's native rounding, including a non-finite
+    /// value when the identity overflows. [`BulkModulus::new`] rejects that
+    /// value when it is offered again as an input.
     #[must_use]
-    pub fn bulk_modulus(&self) -> Pressure<T> {
+    pub fn bulk_modulus(&self) -> BulkModulus<T> {
         let lambda = *self.lame_lambda.as_base();
         let mu = *self.shear_modulus.as_base();
-        Pressure::from_base(range::bulk(lambda, mu))
+        BulkModulus::from_admitted(ElasticModulus::from_base(range::bulk(lambda, mu)))
     }
 
     /// Derive the P-wave (longitudinal) modulus `M = lambda + 2 mu`.
+    ///
+    /// The result follows the same overflow rounding as [`Self::bulk_modulus`].
     #[must_use]
-    pub fn p_wave_modulus(&self) -> Pressure<T> {
+    pub fn p_wave_modulus(&self) -> PWaveModulus<T> {
         let lambda = *self.lame_lambda.as_base();
         let mu = *self.shear_modulus.as_base();
-        Pressure::from_base(mu.scalar_fmadd(Self::two(), lambda))
+        PWaveModulus::from_admitted(ElasticModulus::from_base(
+            mu.scalar_fmadd(Self::two(), lambda),
+        ))
     }
 
     /// Derive the compressional wave speed `c_p = sqrt((lambda + 2 mu) / rho)`.
@@ -242,11 +301,11 @@ impl<T: RealField> IsotropicModuli<T> {
     pub fn compressional_wave_speed(
         &self,
         density: DensityQuantity<T>,
-    ) -> Result<Velocity<T>, InvalidElasticModuli<T>> {
+    ) -> Result<CompressionalWaveSpeed<T>, InvalidElasticModuli<T>> {
         let rho = Self::positive_density(density)?;
-        Ok(Velocity::from_base(
+        Ok(CompressionalWaveSpeed::from_admitted(Velocity::from_base(
             (self.p_wave_modulus().into_base() / rho).sqrt(),
-        ))
+        )))
     }
 
     /// Derive the shear wave speed `c_s = sqrt(mu / rho)`.
@@ -258,11 +317,11 @@ impl<T: RealField> IsotropicModuli<T> {
     pub fn shear_wave_speed(
         &self,
         density: DensityQuantity<T>,
-    ) -> Result<Velocity<T>, InvalidElasticModuli<T>> {
+    ) -> Result<ShearWaveSpeed<T>, InvalidElasticModuli<T>> {
         let rho = Self::positive_density(density)?;
-        Ok(Velocity::from_base(
+        Ok(ShearWaveSpeed::from_admitted(Velocity::from_base(
             (*self.shear_modulus.as_base() / rho).sqrt(),
-        ))
+        )))
     }
 
     #[inline]
@@ -283,13 +342,13 @@ impl<T: RealField> IsotropicModuli<T> {
 impl<T> IsotropicModuli<T> {
     /// Borrow Lame's first parameter `lambda`.
     #[must_use]
-    pub const fn lame_lambda(&self) -> &Pressure<T> {
+    pub const fn lame_lambda(&self) -> &LameLambda<T> {
         &self.lame_lambda
     }
 
     /// Borrow the shear modulus `mu`, Lame's second parameter.
     #[must_use]
-    pub const fn shear_modulus(&self) -> &Pressure<T> {
+    pub const fn shear_modulus(&self) -> &ShearModulus<T> {
         &self.shear_modulus
     }
 }

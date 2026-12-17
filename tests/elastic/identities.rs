@@ -37,12 +37,7 @@ fn speed_construction_reproduces_the_superseded_consumer_formula() {
     // Differential oracle against the kwavers `lame_from_speeds` body that this
     // contract replaces: mu = rho c_s^2 and lambda = rho (c_p^2 - 2 c_s^2).
     let (c_p, c_s, rho) = (5960.0_f64, 3200.0, 8000.0);
-    let state = IsotropicModuli::from_wave_speeds(
-        Velocity::from_base(c_p),
-        Velocity::from_base(c_s),
-        DensityQuantity::from_base(rho),
-    )
-    .expect("positive definite");
+    let state = try_speeds(c_p, c_s, DensityQuantity::from_base(rho)).expect("positive definite");
 
     assert_close(
         *state.shear_modulus().as_base(),
