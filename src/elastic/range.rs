@@ -109,3 +109,75 @@ fn large_poisson<T: RealField>(lambda: T, mu: T, sum: T) -> T {
         (lambda / (two::<T>() + two::<T>())) / (lambda / two::<T>() + mu / two::<T>())
     }
 }
+
+/// Step a finite negative `lambda` upward by the fewest ULPs required to keep
+/// `3 lambda + 2 mu > 0` after the caller has already proven exact positivity.
+///
+/// Precondition: both `lambda` and `mu` were computed without premature
+/// subnormal or overflowing intermediates, so `lambda` lies at most a few ULPs
+/// below `-2 mu / 3`.
+#[inline]
+pub(super) fn nudge_positive_bulk<T: RealField>(mut lambda: T, mu: T) -> T {
+    let zero = <T as NumericElement>::ZERO;
+    while lambda < zero && bulk_numerator(lambda, mu).0 <= zero {
+        lambda = next_up_negative(lambda);
+    }
+    lambda
+}
+
+/// Binary32/binary64 encodings have an odd exponent bias, so `1.0 ^ 0.5`
+/// yields the minimum normal power of two for native floats and wrappers.
+#[inline]
+pub(super) fn minimum_normal<T: RealField>() -> T {
+    let one = <T as NumericElement>::ONE;
+    one.bitxor(one / two::<T>())
+}
+
+#[inline]
+fn next_up_negative<T: RealField>(value: T) -> T {
+    let one = <T as NumericElement>::ONE;
+    let minimum = minimum_normal::<T>();
+    let least = minimum * T::EPSILON;
+    let mag = -value;
+    if mag <= minimum {
+        return value + least;
+    }
+    let exponent = mag
+        .binary_exponent()
+        .expect("finite positive magnitude above minimum normal");
+    let step = if mag == one.scale_binary(exponent) {
+        T::EPSILON.scale_binary(exponent - 1)
+    } else {
+        T::EPSILON.scale_binary(exponent)
+    };
+    value + step
+}
+
+/// Evaluate `rho * c_s^2` without premature overflow or subnormal loss in
+/// `rho * c_s`.
+#[cold]
+#[inline(never)]
+pub(super) fn scaled_wave_mu<T: RealField>(rho: T, c_s: T) -> T {
+    let e_rho = rho.binary_exponent().unwrap_or(0);
+    let e_s = c_s.binary_exponent().unwrap_or(0);
+    let rho_s = rho.scale_binary(-e_rho);
+    let s = c_s.scale_binary(-e_s);
+    (rho_s * (s * s)).scale_binary(e_rho + 2 * e_s)
+}
+
+/// Evaluate `rho * (c_p^2 - 2 c_s^2)` without premature overflow or subnormal
+/// loss in `c_p^2` or `2 c_s^2`.
+#[cold]
+#[inline(never)]
+pub(super) fn scaled_wave_lambda<T: RealField>(c_p: T, c_s: T, rho: T) -> T {
+    let e_p = c_p.binary_exponent().unwrap_or(0);
+    let e_rho = rho.binary_exponent().unwrap_or(0);
+    let p = c_p.scale_binary(-e_p);
+    let s = c_s.scale_binary(-e_p);
+    let rho_s = rho.scale_binary(-e_rho);
+    let two = two::<T>();
+    let s_sq = s * s;
+    let s_err = s.scalar_fmadd(s, -s_sq);
+    let diff = p.scalar_fmadd(p, -two * s_sq) - two * s_err;
+    (rho_s * diff).scale_binary(e_rho + 2 * e_p)
+}

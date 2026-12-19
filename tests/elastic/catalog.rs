@@ -102,3 +102,25 @@ fn catalog_density_agrees_between_the_elastic_and_thermophysical_views() {
         );
     }
 }
+
+#[test]
+#[expect(
+    clippy::float_cmp,
+    reason = "catalog constants and the reference quotient match the exact native expressions"
+)]
+fn titanium_grade5_uses_room_temperature_asm_thermophysical_constants() {
+    let titanium = NamedIsotropicSolid::TitaniumGrade5
+        .thermophysical::<f64>()
+        .expect("valid");
+    assert_eq!(titanium.density().quantity().into_base(), 4430.0);
+    assert_eq!(titanium.thermal_conductivity().quantity().into_base(), 6.7);
+    assert_eq!(
+        titanium.specific_heat_capacity().quantity().into_base(),
+        526.0
+    );
+    let expected = 6.7_f64 / (4430.0 * 526.0);
+    assert_eq!(
+        titanium.thermal_diffusivity().into_base().to_bits(),
+        expected.to_bits()
+    );
+}

@@ -147,13 +147,26 @@ impl<T: RealField> IsotropicModuli<T> {
     ///
     /// `mu = E / (2(1 + nu))` and `lambda = E nu / ((1 + nu)(1 - 2nu))`. For
     /// `E > 0` and `nu` in `(-1, 1/2)` both denominators are positive, so
-    /// `mu > 0`, and `K = E / (3(1 - 2nu)) > 0`. Every accepted argument pair
-    /// therefore lands inside the validity domain.
+    /// `mu > 0`, and `K = E / (3(1 - 2nu)) > 0`. Whenever the rounded
+    /// `(lambda, mu)` pair remains finite with `mu > 0`, any rounding loss
+    /// across `3 lambda + 2 mu = 0` near `nu = -1` is repaired by stepping
+    /// `lambda` upward by the fewest ULPs required to preserve positive
+    /// definiteness.
+    ///
+    /// # Conditioning
+    ///
+    /// Because the canonical state is stored as `(lambda, mu)`, derived values
+    /// that cancel `3 lambda + 2 mu` (notably [`youngs_modulus`](Self::youngs_modulus)
+    /// and [`bulk_modulus`](Self::bulk_modulus)) lose precision as `nu -> -1`
+    /// with condition number proportional to `1 / (1 + nu)`.
     ///
     /// # Errors
     ///
-    /// Returns [`InvalidElasticModuli`] when `E` is not finite and positive or
-    /// when `nu` lies outside `(-1, 1/2)`.
+    /// Returns [`InvalidElasticModuli`] when `E` is not finite and positive,
+    /// when `nu` lies outside `(-1, 1/2)`, or when deriving `mu` or `lambda`
+    /// overflows or underflows native range (attributed to
+    /// [`ElasticQuantity::YoungsModulus`] or [`ElasticQuantity::PoissonsRatio`],
+    /// never a derived Lamé role).
     pub fn from_young_poisson(
         youngs_modulus: YoungsModulus<T>,
         poissons_ratio: PoissonsRatio<T>,
@@ -162,6 +175,7 @@ impl<T: RealField> IsotropicModuli<T> {
         let nu = poissons_ratio.into_base();
         let one = <T as NumericElement>::ONE;
         let zero = <T as NumericElement>::ZERO;
+        let two = Self::two();
 
         if !young.is_finite() || young <= zero {
             return Err(InvalidElasticModuli::new(
@@ -170,7 +184,7 @@ impl<T: RealField> IsotropicModuli<T> {
                 ElasticConstraint::FinitePositive,
             ));
         }
-        if !nu.is_finite() || nu <= -one || nu >= one / Self::two() {
+        if !nu.is_finite() || nu <= -one || nu >= one / two {
             return Err(InvalidElasticModuli::new(
                 ElasticQuantity::PoissonsRatio,
                 nu,
@@ -178,9 +192,40 @@ impl<T: RealField> IsotropicModuli<T> {
             ));
         }
 
-        let mu = young / (Self::two() * (one + nu));
-        let lambda = young * nu / ((one + nu) * (one - Self::two() * nu));
+        let mu = young / (two * (one + nu));
+        if !mu.is_finite() || mu <= zero {
+            return if mu <= zero || young > T::max_value() / two {
+                Err(InvalidElasticModuli::new(
+                    ElasticQuantity::YoungsModulus,
+                    young,
+                    ElasticConstraint::FinitePositive,
+                ))
+            } else {
+                Err(InvalidElasticModuli::new(
+                    ElasticQuantity::PoissonsRatio,
+                    nu,
+                    ElasticConstraint::PoissonRatioRange,
+                ))
+            };
+        }
+        let lambda = young * nu / ((one + nu) * (one - two * nu));
+        if !lambda.is_finite() {
+            return if young > T::max_value() / (two * two) {
+                Err(InvalidElasticModuli::new(
+                    ElasticQuantity::YoungsModulus,
+                    young,
+                    ElasticConstraint::FinitePositive,
+                ))
+            } else {
+                Err(InvalidElasticModuli::new(
+                    ElasticQuantity::PoissonsRatio,
+                    nu,
+                    ElasticConstraint::PoissonRatioRange,
+                ))
+            };
+        }
 
+        let lambda = range::nudge_positive_bulk(lambda, mu);
         Self::from_lame(
             LameLambda::from_admitted(ElasticModulus::from_base(lambda)),
             ShearModulus::from_admitted(ElasticModulus::from_base(mu)),
@@ -193,31 +238,28 @@ impl<T: RealField> IsotropicModuli<T> {
     ///
     /// `mu = rho c_s^2` and `lambda = rho (c_p^2 - 2 c_s^2)` invert
     /// `c_s = sqrt(mu / rho)` and `c_p = sqrt((lambda + 2mu) / rho)`. The
-    /// positive-definite condition becomes `c_s > 0` and
-    /// `c_p^2 > (4/3) c_s^2`, because `K = rho (c_p^2 - (4/3) c_s^2)`.
+    /// positive-definite condition `c_s > 0` and `c_p^2 > (4/3) c_s^2` is
+    /// decided directly on `(c_p, c_s)` using the exact sign of
+    /// `3 c_p^2 - 4 c_s^2` before rounding into `(lambda, mu)`. If the
+    /// resulting finite pair rounds onto or below `3 lambda + 2 mu = 0`,
+    /// `lambda` is stepped upward by the fewest ULPs needed to preserve the
+    /// positive-definite invariant.
     ///
     /// # Errors
     ///
     /// Returns [`InvalidElasticModuli`] when density or either speed is not
-    /// finite and positive, or when the speeds violate the positive-definite
-    /// condition.
+    /// finite and positive, when `3 c_p^2 <= 4 c_s^2`, or when deriving `mu`
+    /// or `lambda` overflows or underflows native range.
     pub fn from_wave_speeds(
         compressional_wave_speed: CompressionalWaveSpeed<T>,
         shear_wave_speed: ShearWaveSpeed<T>,
         density: DensityQuantity<T>,
     ) -> Result<Self, InvalidElasticModuli<T>> {
-        let rho = density.into_base();
+        let rho = Self::positive_density(density)?;
         let c_p = compressional_wave_speed.into_base();
         let c_s = shear_wave_speed.into_base();
         let zero = <T as NumericElement>::ZERO;
 
-        if !rho.is_finite() || rho <= zero {
-            return Err(InvalidElasticModuli::new(
-                ElasticQuantity::MassDensity,
-                rho,
-                ElasticConstraint::FinitePositive,
-            ));
-        }
         if !c_p.is_finite() || c_p <= zero {
             return Err(InvalidElasticModuli::new(
                 ElasticQuantity::CompressionalWaveSpeed,
@@ -232,10 +274,49 @@ impl<T: RealField> IsotropicModuli<T> {
                 ElasticConstraint::FinitePositive,
             ));
         }
+        if super::overflow_boundary::wave_speed_sign(c_p, c_s) != core::cmp::Ordering::Greater {
+            return Err(InvalidElasticModuli::new(
+                ElasticQuantity::CompressionalWaveSpeed,
+                c_p,
+                ElasticConstraint::PositiveDefinite,
+            ));
+        }
 
-        let mu = rho * c_s * c_s;
-        let lambda = rho * (c_p * c_p - Self::two() * c_s * c_s);
+        let two = Self::two();
+        let minimum = range::minimum_normal::<T>();
+        let prod = rho * c_s;
+        let mu = if prod.is_finite() && prod >= minimum {
+            prod * c_s
+        } else {
+            range::scaled_wave_mu(rho, c_s)
+        };
+        if !mu.is_finite() || mu <= zero {
+            return Err(InvalidElasticModuli::new(
+                ElasticQuantity::ShearWaveSpeed,
+                c_s,
+                ElasticConstraint::FinitePositive,
+            ));
+        }
+        let c_p_sq = c_p * c_p;
+        let two_c_s_sq = two * c_s * c_s;
+        let lambda = if c_p_sq.is_finite()
+            && two_c_s_sq.is_finite()
+            && c_p_sq >= minimum
+            && two_c_s_sq >= minimum
+        {
+            rho * (c_p_sq - two_c_s_sq)
+        } else {
+            range::scaled_wave_lambda(c_p, c_s, rho)
+        };
+        if !lambda.is_finite() {
+            return Err(InvalidElasticModuli::new(
+                ElasticQuantity::CompressionalWaveSpeed,
+                c_p,
+                ElasticConstraint::Finite,
+            ));
+        }
 
+        let lambda = range::nudge_positive_bulk(lambda, mu);
         Self::from_lame(
             LameLambda::from_admitted(ElasticModulus::from_base(lambda)),
             ShearModulus::from_admitted(ElasticModulus::from_base(mu)),
