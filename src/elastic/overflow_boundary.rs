@@ -237,3 +237,35 @@ fn away_from_boundary<T: RealField>(approximation: T, scale: T) -> Option<T> {
         None
     }
 }
+
+/// Exact sign of `3 c_p^2 - 4 c_s^2` for finite positive wave speeds.
+///
+/// Scaling by `2^(-e_s)` puts `s` in `[1, 2)` and `p` in `[1, 4)` whenever
+/// the speeds lie near `sqrt(4/3)`, so every product and `TwoSum` expansion
+/// stays normal and exact with zero allocation.
+pub(super) fn wave_speed_sign<T: RealField>(c_p: T, c_s: T) -> Ordering {
+    let e_p = c_p.binary_exponent().expect("finite positive c_p");
+    let e_s = c_s.binary_exponent().expect("finite positive c_s");
+    if e_p >= e_s + 2 {
+        return Ordering::Greater;
+    }
+    if e_p < e_s {
+        return Ordering::Less;
+    }
+    let p = c_p.scale_binary(-e_s);
+    let s = c_s.scale_binary(-e_s);
+    let two = two::<T>();
+    let four = two + two;
+
+    let p_sq = p * p;
+    let p_err = p.scalar_fmadd(p, -p_sq);
+    let s_sq = s * s;
+    let s_err = s.scalar_fmadd(s, -s_sq);
+
+    let mut terms = Terms::new();
+    terms.product(three::<T>(), p_sq);
+    terms.product(three::<T>(), p_err);
+    terms.add(-four * s_err);
+    terms.add(-four * s_sq);
+    terms.sign()
+}

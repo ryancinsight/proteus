@@ -105,6 +105,7 @@ fn moduli<T: RealField>(young: f64, poisson: f64) -> IsotropicModuli<T> {
 // Each section below is a module of this one test binary: the sections
 // were already named here, and a module per section keeps them that way
 // without compiling and linking a separate binary for each.
+mod boundary_edges;
 mod catalog;
 mod identities;
 mod properties;
