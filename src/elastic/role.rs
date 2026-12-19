@@ -7,13 +7,17 @@
 //! boundary. Each is `repr(transparent)` over the quantity it names, so the
 //! stored scalar is the canonical SI value with no extra conversion.
 
-use aequitas::systems::si::quantities::{Dimensionless, ElasticModulus, Pressure, Velocity};
+use aequitas::systems::si::quantities::{
+    AbsolutePressure, Dimensionless, ElasticModulus, Pressure, PressureDifference, Velocity,
+};
 use eunomia::{NumericElement, RealField, UnitScalar};
 
 use super::{ElasticConstraint, ElasticQuantity, InvalidElasticModuli};
 
-// TODO(aequitas#230): `Pressure` is still one untagged quantity, so this bridge
-// cannot tell absolute pressure from gauge pressure. A modulus is neither. The
+// `ElasticModulus` carries pressure units with its own semantic marker.
+// Typed pressure kinds from `aequitas#230` (`PressureDifference` /
+// `GaugePressure` and `AbsolutePressure`) route through the dedicated bridges
+// below; `from_pressure` stays for untagged `Pressure` compatibility. Each
 // conversion replaces only the semantic marker and keeps the pascal scalar.
 #[inline]
 fn pressure_as_modulus<T: RealField + UnitScalar>(pressure: Pressure<T>) -> ElasticModulus<T> {
@@ -32,9 +36,11 @@ fn admit_finite_positive<T: RealField>(value: &T) -> bool {
 
 #[inline]
 fn admit_poisson<T: RealField>(value: &T) -> bool {
-    // TODO(aequitas#232): aequitas has no tagged dimensionless for a bounded
-    // Poisson ratio. Until it does, this predicate is the role boundary over
-    // untagged `Dimensionless`: finite and strictly inside (-1, 1/2).
+    // `aequitas::systems::si::quantities::VolumeFraction` (aequitas#232) is
+    // bounded to the closed unit interval `[0, 1]`, which excludes auxetic
+    // solids (`nu < 0`) and admits the incompressible endpoint `nu = 1/2`.
+    // Isotropic Poisson's ratio spans the open interval `(-1, 1/2)`, so
+    // `PoissonsRatio` stays a proteus-validated wrapper over `Dimensionless`.
     let one = <T as NumericElement>::ONE;
     let two = one + one;
     value.is_finite() && *value > -one && *value < one / two
@@ -122,16 +128,53 @@ macro_rules! elastic_role {
 macro_rules! pressure_bridge {
     ($($name:ident),+ $(,)?) => {$(
         impl<T: RealField + UnitScalar> $name<T> {
-            /// Reinterpret a pressure's pascal scalar as this modulus.
+            /// Reinterpret an untagged pressure's pascal scalar as this modulus.
+            ///
+            /// Prefer [`Self::from_pressure_difference`] or
+            /// [`Self::from_absolute_pressure`] when the caller already tracks
+            /// gauge/difference versus absolute pressure.
             ///
             /// # Errors
             ///
-            /// Returns [`InvalidElasticModuli`] when the scalar violates this
-            /// role's constraint. See the `aequitas#230` note on the bridge:
-            /// the source pressure is untagged.
+            /// Returns [`InvalidElasticModuli`] when the pascal scalar violates
+            /// this role's constraint.
             #[inline]
             pub fn from_pressure(pressure: Pressure<T>) -> Result<Self, InvalidElasticModuli<T>> {
                 Self::new(pressure_as_modulus(pressure))
+            }
+
+            /// Reinterpret a gauge or differential pressure's pascal scalar as
+            /// this modulus.
+            ///
+            /// Because [`GaugePressure`](aequitas::systems::si::quantities::GaugePressure)
+            /// is a type alias for [`PressureDifference`], this bridge accepts
+            /// both names. Only the semantic marker changes; the pascal scalar
+            /// is preserved.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`InvalidElasticModuli`] when the pascal scalar violates
+            /// this role's constraint.
+            #[inline]
+            pub fn from_pressure_difference(
+                pressure: PressureDifference<T>,
+            ) -> Result<Self, InvalidElasticModuli<T>> {
+                Self::from_pressure(pressure.pressure())
+            }
+
+            /// Reinterpret an absolute pressure's pascal scalar as this modulus.
+            ///
+            /// Only the semantic marker changes; the pascal scalar is preserved.
+            ///
+            /// # Errors
+            ///
+            /// Returns [`InvalidElasticModuli`] when the pascal scalar violates
+            /// this role's constraint.
+            #[inline]
+            pub fn from_absolute_pressure(
+                pressure: AbsolutePressure<T>,
+            ) -> Result<Self, InvalidElasticModuli<T>> {
+                Self::from_pressure(pressure.pressure())
             }
 
             /// This modulus as an untagged pressure, pascal for pascal.

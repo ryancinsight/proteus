@@ -1,13 +1,15 @@
 //! Role boundaries and unit conversion: the typed surface matches the scalar oracle.
 
 use aequitas::systems::si::quantities::{
-    Dimensionless, ElasticModulus, Pressure, TemperatureDifference,
+    AbsolutePressure, Dimensionless, ElasticModulus, GaugePressure, Pressure, PressureDifference,
+    TemperatureDifference,
 };
 use aequitas::systems::si::units::Pascal;
 use aequitas::unit::{Prefixed, prefixes::Giga};
 use eunomia::FloatElement;
 use proteus::{
-    LinearExpansionCoefficient, NamedIsotropicSolid, PoissonsRatio, TemperatureResponse,
+    BulkModulus, ElasticConstraint, ElasticQuantity, LameLambda, LinearExpansionCoefficient,
+    NamedIsotropicSolid, PWaveModulus, PoissonsRatio, ShearModulus, TemperatureResponse,
     YoungsModulus,
 };
 
@@ -32,6 +34,88 @@ fn pressure_bridge_preserves_bits() {
     let young = YoungsModulus::from_pressure(pressure).expect("positive modulus");
     assert_eq!(young.into_base().to_bits(), 200e9_f64.to_bits());
     assert_eq!(young.pressure().into_base().to_bits(), 200e9_f64.to_bits());
+}
+
+macro_rules! assert_positive_pressure_bridges {
+    ($role:ident, $quantity:ident) => {{
+        let raw = 200e9_f64;
+        let expected = $role::from_pressure(Pressure::from_base(raw)).expect("positive modulus");
+        let from_diff = $role::from_pressure_difference(PressureDifference::from_base(raw))
+            .expect("positive differential pressure");
+        let from_gauge = $role::from_pressure_difference(GaugePressure::from_base(raw))
+            .expect("positive gauge pressure");
+        let from_abs = $role::from_absolute_pressure(AbsolutePressure::from_base(raw))
+            .expect("positive absolute pressure");
+
+        assert_eq!(
+            from_diff.into_base().to_bits(),
+            expected.into_base().to_bits()
+        );
+        assert_eq!(
+            from_gauge.into_base().to_bits(),
+            expected.into_base().to_bits()
+        );
+        assert_eq!(
+            from_abs.into_base().to_bits(),
+            expected.into_base().to_bits()
+        );
+        assert_eq!(
+            from_diff.pressure().into_base().to_bits(),
+            expected.pressure().into_base().to_bits()
+        );
+        assert_eq!(
+            from_abs.pressure().into_base().to_bits(),
+            expected.pressure().into_base().to_bits()
+        );
+
+        for bad in [0.0_f64, -1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for err in [
+                $role::from_pressure_difference(PressureDifference::from_base(bad))
+                    .expect_err("non-positive or non-finite differential pressure"),
+                $role::from_absolute_pressure(AbsolutePressure::from_base(bad))
+                    .expect_err("non-positive or non-finite absolute pressure"),
+            ] {
+                assert_eq!(err.quantity(), ElasticQuantity::$quantity);
+                assert_eq!(err.constraint(), ElasticConstraint::FinitePositive);
+            }
+        }
+    }};
+}
+
+#[test]
+fn typed_pressure_bridges_match_from_pressure_and_validate_roles() {
+    assert_positive_pressure_bridges!(ShearModulus, ShearModulus);
+    assert_positive_pressure_bridges!(YoungsModulus, YoungsModulus);
+    assert_positive_pressure_bridges!(BulkModulus, BulkModulus);
+    assert_positive_pressure_bridges!(PWaveModulus, PWaveModulus);
+
+    for valid in [200e9_f64, 0.0, -1.0] {
+        let expected = LameLambda::from_pressure(Pressure::from_base(valid)).expect("finite");
+        let from_diff = LameLambda::from_pressure_difference(PressureDifference::from_base(valid))
+            .expect("finite differential pressure");
+        let from_abs = LameLambda::from_absolute_pressure(AbsolutePressure::from_base(valid))
+            .expect("finite absolute pressure");
+        assert_eq!(
+            from_diff.into_base().to_bits(),
+            expected.into_base().to_bits()
+        );
+        assert_eq!(
+            from_abs.into_base().to_bits(),
+            expected.into_base().to_bits()
+        );
+    }
+
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        for err in [
+            LameLambda::from_pressure_difference(PressureDifference::from_base(bad))
+                .expect_err("non-finite differential pressure"),
+            LameLambda::from_absolute_pressure(AbsolutePressure::from_base(bad))
+                .expect_err("non-finite absolute pressure"),
+        ] {
+            assert_eq!(err.quantity(), ElasticQuantity::LameLambda);
+            assert_eq!(err.constraint(), ElasticConstraint::Finite);
+        }
+    }
 }
 
 #[test]
@@ -111,6 +195,9 @@ fn isotropic_density_response_is_minus_three_alpha() {
         .into_base();
     assert_eq!(factor.to_bits(), beta.mul_add(delta, one).to_bits());
     assert!(factor < one);
+    // Regression for #149: carbon steel over ΔT = 100 K changes density by -0.36%, not +0.12%.
+    let relative_change = factor - one;
+    assert!((relative_change - (-0.0036_f64)).abs() <= 16.0 * f64::EPSILON);
 
     let rejected = LinearExpansionCoefficient::new(
         aequitas::systems::si::quantities::ReciprocalTemperature::from_base(f64::NAN),
@@ -119,12 +206,17 @@ fn isotropic_density_response_is_minus_three_alpha() {
 }
 
 #[test]
-fn poisson_constructor_rejects_a_bare_out_of_range_ratio() {
-    let rejected = PoissonsRatio::new(Dimensionless::from_base(0.5_f64));
-    let error = rejected.expect_err("the endpoint is outside the open interval");
-    assert_eq!(error.quantity(), proteus::ElasticQuantity::PoissonsRatio);
-    assert_eq!(
-        error.constraint(),
-        proteus::ElasticConstraint::PoissonRatioRange
-    );
+fn poisson_constructor_accepts_auxetic_and_rejects_boundaries() {
+    for valid in [-0.2_f64, 0.0, 0.3] {
+        let ratio = PoissonsRatio::new(Dimensionless::from_base(valid))
+            .expect("value inside (-1, 1/2) must be admitted");
+        assert_eq!(ratio.into_base().to_bits(), valid.to_bits());
+    }
+
+    for invalid in [-1.0_f64, 0.5, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let error = PoissonsRatio::new(Dimensionless::from_base(invalid))
+            .expect_err("endpoint or non-finite value is outside (-1, 1/2)");
+        assert_eq!(error.quantity(), ElasticQuantity::PoissonsRatio);
+        assert_eq!(error.constraint(), ElasticConstraint::PoissonRatioRange);
+    }
 }
