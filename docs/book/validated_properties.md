@@ -35,9 +35,10 @@ let properties = ThermophysicalProperties::new(
 `try_from_quantities` performs the same composition directly from Aequitas
 quantities. From the bundle, `thermal_diffusivity` derives
 `alpha = k / (rho c_p)`. Because density and heat capacity are positive and
-conductivity is non-negative, the result is finite and non-negative whenever
-native scalar arithmetic does not overflow; Aequitas proves the result
-dimension is `L²/T`.
+conductivity is non-negative, the result is non-negative and never `NaN`; zero
+conductivity keeps its sign, and binary scaling preserves representable
+quotients when `rho * c_p` underflows or overflows native range. Aequitas proves
+the result dimension is `L²/T`.
 
 The runnable [constant-material example](examples/constant_material.md) is the
 compiled end-to-end demonstration of construction and evaluation.
