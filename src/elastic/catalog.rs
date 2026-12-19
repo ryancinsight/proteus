@@ -91,10 +91,15 @@ pub enum NamedIsotropicSolid {
     /// respectively; neither is the grade's value, so consolidation resolves
     /// the disagreement to the source rather than promoting either side.
     Aluminium6061,
-    /// Titanium alloy Ti-6Al-4V (Grade 5).
+    /// Titanium alloy Ti-6Al-4V (Grade 5), annealed.
     ///
     /// `rho = 4430 kg/m^3`, `E = 114 GPa`, `nu = 0.34`,
-    /// `k = 7.4 W/(m K)`, `c_p = 560 J/(kg K)`, `alpha = 8.6e-6 /K`.
+    /// `k = 6.7 W/(m K)`, `c_p = 526 J/(kg K)`, `alpha = 8.6e-6 /K`.
+    ///
+    /// Room-temperature values from the
+    /// [ASM/MatWeb Ti-6Al-4V (Grade 5), Annealed](https://asm.matweb.com/search/specificmaterial.asp?bassnum=mtp641)
+    /// datasheet (`k = 6.7 W/(m K)`, `c_p = 0.5263 J/(g C)` rounded to
+    /// `526 J/(kg K)`).
     TitaniumGrade5,
 }
 
@@ -147,8 +152,8 @@ impl NamedIsotropicSolid {
                 density: 4430.0,
                 youngs_modulus: 114e9,
                 poissons_ratio: 0.34,
-                thermal_conductivity: 7.4,
-                specific_heat_capacity: 560.0,
+                thermal_conductivity: 6.7,
+                specific_heat_capacity: 526.0,
                 thermal_expansion: 8.6e-6,
             },
         }

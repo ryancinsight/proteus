@@ -19,6 +19,23 @@
   aequitas#230. Callers of these signatures must adopt the roles when they
   move to 0.6.0.
 
+### Fixed
+
+- Preserve `ThermophysicalProperties::thermal_diffusivity` across native range
+  limits: return signed zero directly when `k == 0` (preventing `0 / 0 -> NaN`
+  on underflowing `rho * c_p`), retain the legacy native order on the interior
+  normal band, and use binary scaling with exact zero/overflow midpoint
+  comparisons outside it (#147).
+- Evaluate `IsotropicModuli::from_wave_speeds` positivity directly from the
+  exact sign of `3 c_p^2 - 4 c_s^2` before rounding into `(lambda, mu)` and
+  scale intermediate squares when they leave normal range. Attribute derived
+  `mu`/`lambda` range loss in `from_young_poisson` to `YoungsModulus` or
+  `PoissonsRatio`, minimally nudge rounded boundary `lambda` upward to keep
+  valid states positive definite, and document `nu -> -1` conditioning (#148).
+- Update `NamedIsotropicSolid::TitaniumGrade5` to ASM/MatWeb room-temperature
+  values (`k = 6.7 W/(m K)`, `c_p = 526 J/(kg K)`) with datasheet citation
+  (#150).
+
 ## [0.5.0] - 2026-12-14
 
 ### Breaking
