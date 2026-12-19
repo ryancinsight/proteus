@@ -1,6 +1,6 @@
 //! Executable evidence for thermophysical laws.
 
-use eunomia::RealField;
+use eunomia::{FloatElement, RealField};
 
 mod common;
 
@@ -175,4 +175,27 @@ fn diffusivity_normal_range_keeps_legacy_bit_exact_parity() {
     assert_eq!(ref_f64.to_bits(), (0.6_f64 / (1_000.0 * 4_000.0)).to_bits());
     let ref_f32 = common::reference::<f32>().thermal_diffusivity().into_base();
     assert_eq!(ref_f32.to_bits(), (0.6_f32 / (1_000.0 * 4_000.0)).to_bits());
+}
+
+#[test]
+fn diffusivity_overflow_midpoint_residual_overrides_rounded_product() {
+    // Exact k / (rho * c_p) lies below MAX + ULP/2 (must stay finite MAX),
+    // while dividing by rounded rho * c_p crosses above it into +inf.
+    let res_f32 = common::properties(
+        f32::from_bits(0x3f80_0001).scale_binary(-1),
+        f32::from_bits(0x3fbf_fff6),
+        f32::from_bits(0x3fbf_fff7).scale_binary(127),
+    )
+    .thermal_diffusivity()
+    .into_base();
+    assert_eq!(res_f32.to_bits(), f32::MAX.to_bits());
+
+    let res_f64 = common::properties(
+        f64::from_bits(0x3ff0_0000_0000_0001).scale_binary(-1),
+        f64::from_bits(0x3ff7_ffff_ffff_fff6),
+        f64::from_bits(0x3ff7_ffff_ffff_fff7).scale_binary(1023),
+    )
+    .thermal_diffusivity()
+    .into_base();
+    assert_eq!(res_f64.to_bits(), f64::MAX.to_bits());
 }

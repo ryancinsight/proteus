@@ -188,3 +188,67 @@ fn wave_speed_scaling_and_young_poisson_edges() {
         ElasticQuantity::PoissonsRatio
     );
 }
+
+#[test]
+fn wave_speed_subnormal_intermediates_stay_accurate() {
+    // Subnormal intermediate squares and subnormal rho * c_s (PR #159 review).
+    let shear_64 = 2.0_f64.powi(-536);
+    let state_64 = try_speeds(
+        1.154_700_538_379_251_7 * shear_64,
+        shear_64,
+        DensityQuantity::from_base(2.0_f64.powi(1023)),
+    )
+    .expect("subnormal squares f64");
+    assert_close(
+        *state_64.lame_lambda().as_base(),
+        -1.184_237_892_933_499_7e-15,
+        "subnormal squares f64 lambda",
+    );
+    assert!(state_64.bulk_modulus().into_base() > 0.0);
+
+    let state_32_exact = try_speeds(
+        3.973_407e-23_f32,
+        3.441_071_2e-23,
+        DensityQuantity::from_base(2.0_f32.powi(127)),
+    )
+    .expect("subnormal squares f32 exact");
+    assert_close(
+        *state_32_exact.lame_lambda().as_base(),
+        -1.343_091e-7,
+        "subnormal squares f32 lambda",
+    );
+    assert!(state_32_exact.bulk_modulus().into_base() > 0.0);
+
+    let shear_32 = 2.0_f32.powi(-73);
+    let state_32_pow2 = try_speeds(
+        (shear_32 * (4.0_f32 / 3.0).sqrt()).next_up(),
+        shear_32,
+        DensityQuantity::from_base(2.0_f32.powi(127)),
+    )
+    .expect("subnormal squares f32 pow2");
+    assert_close(
+        *state_32_pow2.lame_lambda().as_base(),
+        -1.271_565_3e-6,
+        "subnormal squares f32 pow2 lambda",
+    );
+    assert!(state_32_pow2.bulk_modulus().into_base() > 0.0);
+
+    let shear_mu = 1.3_f64 * 2.0_f64.powi(30);
+    let state_mu = try_speeds(
+        (shear_mu * (4.0_f64 / 3.0).sqrt()).next_up(),
+        shear_mu,
+        DensityQuantity::from_base(f64::from_bits(1)),
+    )
+    .expect("subnormal rho * c_s");
+    assert_close(
+        *state_mu.shear_modulus().as_base(),
+        9.626_559_541_445_557e-306,
+        "subnormal rho*cs mu",
+    );
+    assert_close(
+        *state_mu.lame_lambda().as_base(),
+        -6.417_706_360_963_7e-306,
+        "subnormal rho*cs lambda",
+    );
+    assert!(state_mu.bulk_modulus().into_base() > 0.0);
+}

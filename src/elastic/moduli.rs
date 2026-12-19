@@ -283,7 +283,13 @@ impl<T: RealField> IsotropicModuli<T> {
         }
 
         let two = Self::two();
-        let mu = rho * c_s * c_s;
+        let minimum = range::minimum_normal::<T>();
+        let prod = rho * c_s;
+        let mu = if prod.is_finite() && prod >= minimum {
+            prod * c_s
+        } else {
+            range::scaled_wave_mu(rho, c_s)
+        };
         if !mu.is_finite() || mu <= zero {
             return Err(InvalidElasticModuli::new(
                 ElasticQuantity::ShearWaveSpeed,
@@ -293,12 +299,15 @@ impl<T: RealField> IsotropicModuli<T> {
         }
         let c_p_sq = c_p * c_p;
         let two_c_s_sq = two * c_s * c_s;
-        let lambda =
-            if c_p_sq.is_finite() && two_c_s_sq.is_finite() && c_p_sq > zero && two_c_s_sq > zero {
-                rho * (c_p_sq - two_c_s_sq)
-            } else {
-                range::scaled_wave_lambda(c_p, c_s, rho)
-            };
+        let lambda = if c_p_sq.is_finite()
+            && two_c_s_sq.is_finite()
+            && c_p_sq >= minimum
+            && two_c_s_sq >= minimum
+        {
+            rho * (c_p_sq - two_c_s_sq)
+        } else {
+            range::scaled_wave_lambda(c_p, c_s, rho)
+        };
         if !lambda.is_finite() {
             return Err(InvalidElasticModuli::new(
                 ElasticQuantity::CompressionalWaveSpeed,
