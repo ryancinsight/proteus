@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Add `from_pressure_difference` (also accepting `GaugePressure`) and
+  `from_absolute_pressure` on the elastic modulus role newtypes alongside
+  `from_pressure`, adopting the `aequitas#230` typed pressure split (#149).
+
+### Changed
+
+- Advance `aequitas` from `0.11.0` to `0.12.0`. Keep `PoissonsRatio` as a
+  proteus-validated wrapper over `Dimensionless` because
+  `aequitas::systems::si::quantities::VolumeFraction` (`aequitas#232`) spans
+  `[0, 1]` rather than the open isotropic Poisson interval `(-1, 1/2)`.
+
 ## [0.6.0] - Unreleased
 
 ### Breaking
