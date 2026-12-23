@@ -15,6 +15,8 @@ extern crate alloc;
 pub mod constitutive;
 /// Isotropic linear-elastic moduli and the named-solid catalog.
 pub mod elastic;
+/// Isotropic nondispersive Ohmic electromagnetic coefficients.
+pub mod electromagnetism;
 /// Material identity and law composition.
 pub mod material;
 /// Validated physical material properties.
@@ -33,6 +35,7 @@ pub use elastic::{
     IsotropicModuli, IsotropicSolid, LameLambda, LinearExpansionCoefficient, NamedIsotropicSolid,
     PWaveModulus, PoissonsRatio, ShearModulus, ShearWaveSpeed, YoungsModulus,
 };
+pub use electromagnetism::{InvalidOhmicMedium, OhmicMedium};
 pub use material::Material;
 pub use property::{
     InvalidProperty, MassDensity, PropertyConstraint, PropertyKind, SpecificHeatCapacity,
