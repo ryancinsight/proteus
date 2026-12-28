@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1] - 2026-12-27
+
+### Added
+
+- Add `electromagnetism` module exposing validated isotropic nondispersive
+  Ohmic material coefficients (`OhmicMedium`, `InvalidOhmicMedium`) (#154).
+
 ## Unreleased
 
 ### Added
