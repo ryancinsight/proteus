@@ -3,7 +3,7 @@
 # third-party crate, so this publishes as `proteus-mat` while the library
 # keeps its `proteus` module path.
 name = "proteus-mat"
-version = "0.8.1"
+version = "0.8.2"
 edition = "2024"
 rust-version = "1.95"
 authors = ["Ryan Clanton <ryanclanton@outlook.com>"]
@@ -22,7 +22,7 @@ path = "src/lib.rs"
 
 [dependencies]
 aequitas = { version = "0.14.0", default-features = false }
-eunomia = { version = "0.13.0", default-features = false }
+eunomia = { version = "0.13.18", default-features = false }
 
 [dev-dependencies]
 mnemosyne = { package = "mnemosyne-memory", version = "0.11.0", default-features = false }
