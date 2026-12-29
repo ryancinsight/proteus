@@ -165,9 +165,9 @@ dependencies = [
 
 [[package]]
 name = "eunomia"
-version = "0.13.0"
+version = "0.13.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "602c8f4215e0869681cee0ad6107f84df243e21999764ea95fec66d7dfa5e32a"
+checksum = "66b927aee7e1ebe3a99fe9de2bce11520de8fe940a06a486f8f7331e01534608"
 dependencies = [
  "bytemuck",
  "libm",
@@ -417,7 +417,7 @@ dependencies = [
 
 [[package]]
 name = "proteus-mat"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "aequitas",
  "eunomia",
