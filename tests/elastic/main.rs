@@ -14,7 +14,7 @@
 use aequitas::systems::si::quantities::{
     Dimensionless, ElasticModulus, MassDensity as DensityQuantity, Velocity,
 };
-use eunomia::{NumericElement, RealField};
+use eunomia::{CloseComparable, NumericElement, RealField, Tol};
 use proteus::{
     CompressionalWaveSpeed, ElasticConstraint, ElasticQuantity, InvalidElasticModuli,
     IsotropicModuli, LameLambda, NamedIsotropicSolid, PoissonsRatio, ShearModulus, ShearWaveSpeed,
@@ -78,22 +78,26 @@ fn round_trip_condition(poisson: f64) -> f64 {
     numerator + denominator
 }
 
-fn assert_close<T: RealField>(actual: T, expected: T, context: &str) {
+fn assert_close<T: RealField + CloseComparable>(actual: T, expected: T, context: &str) {
     assert_close_scaled(actual, expected, 1.0, context);
 }
 
-fn assert_close_scaled<T: RealField>(actual: T, expected: T, condition: f64, context: &str) {
-    let tolerance = <T as RealField>::EPSILON
-        * T::from_f64(RELATIVE_TOLERANCE_ULP * condition)
-        * if expected == <T as NumericElement>::ZERO {
-            <T as NumericElement>::ONE
-        } else {
-            expected.abs()
-        };
-    let error = (actual - expected).abs();
-    assert!(
-        error <= tolerance,
-        "{context}: error exceeds the derived {RELATIVE_TOLERANCE_ULP}-ULP bound"
+fn assert_close_scaled<T: RealField + CloseComparable>(
+    actual: T,
+    expected: T,
+    condition: f64,
+    context: &str,
+) {
+    let floor = if expected == <T as NumericElement>::ZERO {
+        1.0
+    } else {
+        0.0
+    };
+    eunomia::assert_close!(
+        context,
+        actual,
+        expected,
+        Tol::eps_floor(RELATIVE_TOLERANCE_ULP * condition, floor)
     );
 }
 

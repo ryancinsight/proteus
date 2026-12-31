@@ -2,7 +2,7 @@
 
 use super::*;
 
-fn assert_engineering_round_trip<T: RealField>(young: f64, poisson: f64) {
+fn assert_engineering_round_trip<T: RealField + CloseComparable>(young: f64, poisson: f64) {
     let state = moduli::<T>(young, poisson);
     let condition = round_trip_condition(poisson);
     assert_close_scaled(
@@ -33,7 +33,7 @@ fn engineering_pair_round_trips_for_every_supported_real_scalar() {
     }
 }
 
-fn assert_wave_speed_round_trip<T: RealField>(c_p: f64, c_s: f64, rho: f64) {
+fn assert_wave_speed_round_trip<T: RealField + CloseComparable>(c_p: f64, c_s: f64, rho: f64) {
     let density = DensityQuantity::from_base(T::from_f64(rho));
     let state = try_speeds(T::from_f64(c_p), T::from_f64(c_s), density)
         .expect("speeds satisfy the positive-definite condition");
